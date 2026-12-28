@@ -19,6 +19,7 @@ dependencies = [
   "sentence-transformers>=3.0,<6",
   "rdflib>=7.0,<8",
   "python-multipart>=0.0.9",
+  "pypdf>=5.0,<7",
 ]
 
 [project.optional-dependencies]
