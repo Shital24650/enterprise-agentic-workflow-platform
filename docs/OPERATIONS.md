@@ -18,7 +18,10 @@ Run the API with mock LLM and synthetic fixture data, then set a private bearer 
 
 ```bash
 export DEMO_BEARER_TOKEN='your-local-secret'
-python -m app.loadtest --profile smoke --base-url http://127.0.0.1:8000 --requests 200 --concurrency 10 --timeout 10 --output loadtest-results.json\n\n# Time-based stress run (five minutes by default):\npython -m app.loadtest --profile stress --concurrency 25 --warmup 10 --output stress-results.json
+python -m app.loadtest --profile smoke --base-url http://127.0.0.1:8000 --requests 200 --concurrency 10 --timeout 10 --output loadtest-results.json
+
+# Time-based stress run (five minutes by default):
+python -m app.loadtest --profile stress --concurrency 25 --warmup 10 --output stress-results.json
 ```
 
 The workload is versioned as `synthetic_policy_document_ticket_v1` and cycles through four fixed policy/document/ticket queries. The report includes measured request count, wall-clock duration, throughput, mean/p50/p95/p99/max latency, HTTP status counts, failure count/rate, timeout and transport-error counts, and runtime metadata (Python, OS/platform, machine architecture, CPU count and CI flag). `--duration-seconds` runs a time-based profile; `--profile stress` defaults to a 300-second run. `--profile smoke` is the short request-count profile used in CI. Run the same request count, concurrency, timeout, machine, Python version and application configuration when comparing revisions. Do not compare results across different hardware or with optional hosted LLMs as if they were equivalent. The result file is generated locally and should not be committed unless it is a clearly labeled, reproducible measurement with environment metadata. CI generates a short-lived random demo bearer token at job runtime, runs a 100-request/10-concurrent smoke workload on a GitHub-hosted runner and uploads its JSON result artifact. The token is not stored in the repository or artifact. Runner measurements are not a production capacity benchmark.
