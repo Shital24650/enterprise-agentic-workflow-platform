@@ -35,13 +35,11 @@ def test_mcp_client_rejects_invalid_timeout() -> None:
         asyncio.run(discover_tools_and_call("search_documents", "hello", timeout_seconds=0.01))
 
 
-def test_mcp_client_times_out_during_server_start(monkeypatch) -> None:
-    @asynccontextmanager
-    async def slow_stdio_server(server_params):
+def test_mcp_client_times_out_during_tool_invocation(monkeypatch) -> None:
+    async def slow_call_tool(self, name, arguments=None, **kwargs):
         await asyncio.sleep(0.2)
-        yield None, None
 
-    monkeypatch.setattr(client, "stdio_client", slow_stdio_server)
+    monkeypatch.setattr(client.ClientSession, "call_tool", slow_call_tool)
     with pytest.raises(TimeoutError, match="MCP operation exceeded"):
         asyncio.run(
             discover_tools_and_call(
