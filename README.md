@@ -191,8 +191,6 @@ flowchart TD
 - [Security and OAuth](docs/SECURITY.md)
 - [Evaluation](docs/EVALUATION.md)
 - [Testing](docs/TESTING.md)
-- [Interview Q&A](docs/INTERVIEW_QA.md)
-- [Qualcomm Job ID 3099872 gap analysis](docs/QUALCOMM_ROLE_GAP_ANALYSIS.md)
 
 ## License
 
