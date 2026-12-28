@@ -82,7 +82,7 @@ def invoke_tool(state: WorkflowState) -> dict[str, object]:
         }
     try:
         records = tool(state["query"])
-        context = "\\n".join(
+        context = "\n".join(
             f"[{record['id']}] "
             f"{record.get('title', record.get('name', 'Record'))}: {record['text']}"
             for record in records
