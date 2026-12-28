@@ -23,8 +23,10 @@ def validate_request(state: WorkflowState) -> dict[str, object]:
 
 def classify_intent(state: WorkflowState) -> dict[str, object]:
     query = state["query"].lower()
-    if any(word in query for word in ("ticket", "incident", "vpn", "laptop", "support", "error")):
+    if any(word in query for word in ("ticket", "vpn", "laptop", "support", "error")):
         intent = "ticket_search"
+    elif any(word in query for word in ("document", "playbook", "standard", "guide")):
+        intent = "document_search"
     elif any(word in query for word in ("policy", "leave", "holiday", "remote", "expense", "reimburse")):
         intent = "policy_lookup"
     else:
