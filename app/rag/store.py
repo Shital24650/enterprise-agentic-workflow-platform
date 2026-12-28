@@ -36,7 +36,8 @@ class ChromaDocumentStore:
         embedding_function: object | None = None,
     ) -> None:
         settings = get_settings()
-        self.client = chromadb.PersistentClient(path=str(persist_dir or settings.chroma_persist_dir))
+        resolved_dir = persist_dir or settings.chroma_persist_dir
+        self.client = chromadb.PersistentClient(path=str(resolved_dir))
         self.collection = self.client.get_or_create_collection(
             name=collection_name, metadata={"hnsw:space": "cosine"}
         )
