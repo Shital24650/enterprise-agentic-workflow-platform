@@ -8,7 +8,7 @@ from typing import Any
 from mcp import ClientSession, StdioServerParameters
 from mcp.client.stdio import stdio_client
 
-from app.observability import trace_span
+from app.observability import request_id_var, span_id_var, trace_id_var, trace_span
 
 CLIENT_TOOL_ALLOWLIST = {"search_documents", "get_employee_policy", "search_tickets"}
 
@@ -31,10 +31,16 @@ async def discover_tools_and_call(
     if not 0.1 <= timeout_seconds <= 60:
         raise ValueError("timeout_seconds must be between 0.1 and 60")
 
+    child_env = os.environ.copy()
+    child_env.update({
+        "AGENT_REQUEST_ID": request_id_var.get(),
+        "AGENT_TRACE_ID": trace_id_var.get(),
+        "AGENT_PARENT_SPAN_ID": span_id_var.get(),
+    })
     server = StdioServerParameters(
         command=sys.executable,
         args=["-m", "app.mcp.server"],
-        env=None,
+        env=child_env,
     )
     with trace_span("mcp", "client.discover_and_call"):
         try:

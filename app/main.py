@@ -12,11 +12,19 @@ from app.agents.nodes import get_rag_pipeline
 from app.api.oauth import router as oauth_router
 from app.api.routes import router
 from app.config import get_settings
-from app.observability import configure_logging, logger, metrics, request_id_var, trace_id_var
+from app.observability import (
+    configure_logging,
+    configure_otel,
+    logger,
+    metrics,
+    request_id_var,
+    trace_id_var,
+)
 
 settings = get_settings()
 configure_logging(settings.log_level)
-app = FastAPI(title=settings.app_name, version="0.4.0")
+configure_otel(settings.otel_enabled, settings.otel_otlp_endpoint, settings.otel_service_name)
+app = FastAPI(title=settings.app_name, version="0.5.0")
 app.include_router(router)
 app.include_router(oauth_router)
 
@@ -81,5 +89,5 @@ def readiness():
 
 @app.get("/metrics", tags=["system"])
 def operational_metrics() -> dict[str, object]:
-    """Return process-local request and component metric aggregates."""
+    """Return process-local counters and bounded latency aggregates."""
     return metrics.snapshot()

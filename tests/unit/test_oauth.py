@@ -2,6 +2,7 @@
 import asyncio
 import base64
 import hashlib
+import logging
 from urllib.parse import parse_qs, urlparse
 
 import httpx
@@ -62,6 +63,7 @@ def test_authorize_redirect_uses_pkce_s256_and_state_cookie(monkeypatch) -> None
     assert len(payload["verifier"]) >= 43
     params = parse_qs(urlparse(response.headers["location"]).query)
     assert params["code_challenge_method"] == ["S256"]
+    assert params["redirect_uri"] == ["http://testserver/oauth/callback"]
     expected = base64.urlsafe_b64encode(
         hashlib.sha256(payload["verifier"].encode("ascii")).digest()
     ).rstrip(b"=").decode("ascii")
@@ -134,9 +136,10 @@ def test_oauth_protected_workflow_requires_verified_session(monkeypatch) -> None
     assert authorized.json()["status"] == "completed"
 
 
-def test_oauth_token_exchange_uses_pkce_verifier_and_userinfo(monkeypatch) -> None:
+def test_oauth_token_exchange_uses_pkce_verifier_and_userinfo(monkeypatch, caplog) -> None:
     settings = configured_settings()
     requests = []
+    caplog.set_level(logging.INFO)
 
     def handler(request):
         requests.append(request)
@@ -162,6 +165,8 @@ def test_oauth_token_exchange_uses_pkce_verifier_and_userinfo(monkeypatch) -> No
     assert result["expires_in"] == 30
     assert len(requests) == 2
     assert b"code_verifier=pkce-verifier" in requests[0].content
+    assert "opaque-token" not in caplog.text
+    assert "pkce-verifier" not in caplog.text
 
 
 def test_oauth_token_exchange_rejects_invalid_access_token(monkeypatch) -> None:

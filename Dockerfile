@@ -1,5 +1,7 @@
 FROM python:3.11-slim
 
+ARG INSTALL_OBSERVABILITY=false
+
 ENV PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1 \
     APP_ENV=container \
@@ -13,6 +15,7 @@ COPY app ./app
 COPY data ./data
 RUN python -m pip install --no-cache-dir --upgrade pip \
     && python -m pip install --no-cache-dir . \
+    && if [ "$INSTALL_OBSERVABILITY" = "true" ]; then python -m pip install --no-cache-dir ".[observability]"; fi \
     && useradd --create-home --uid 10001 appuser \
     && mkdir -p /var/lib/agent/chroma_db \
     && chown -R appuser:appuser /opt/agent /var/lib/agent

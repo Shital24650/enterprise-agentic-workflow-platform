@@ -33,13 +33,13 @@ The stdio MCP server exposes document, employee-policy and support-ticket tools.
 |---|---|---|
 | FastAPI | Request validation and HTTP boundary | Local app; no deployment claimed |
 | Auth | Demo bearer or OAuth Authorization Code + PKCE client | OAuth requires a user-configured provider; not an authorization server |
-| LangGraph | State transitions, RAG-first routing, fallback, retry and termination | Rule-based classifier |
+| LangGraph | Typed state, RAG-first routing, MCP tool execution, bounded retry and local fallback | Rule-based classifier; MCP subprocess per tool request |
 | ChromaDB | Persistent local vector collection | Local filesystem; no tenant ACL |
 | Sentence Transformers | Local embeddings | Optional `.[embeddings]` extra; first use may download weights |
-| MCP server/client | Tool exposure, discovery and invocation over stdio | Synthetic fixtures only |
-| RDFLib | Entity relationships and SPARQL | Not queried from the main workflow |
+| MCP server/client | Tool exposure, discovery, schema and output validation, invocation and timeout | Local stdio process; synthetic fixtures only |
+| RDFLib | Entity relationships and SPARQL helpers | Separate module; not routed by the main graph; no OWL reasoner |
 | Evaluation | 20 tool-routing cases and 3 RAG retrieval cases | Synthetic, small dataset |
 
-## Failure behavior
+## Structured knowledge path\n\nDepartment/team questions route to an RDFLib/SPARQL node. The node validates returned employee, department and policy fields before adding them to the answer context and attaches an `rdf:department:<slug>` source identifier. Unrecognized departments return no evidence. This is RDF/SPARQL querying over a small fixture graph, not OWL inference or a general ontology reasoner.\n\n## Failure behavior
 
 Invalid input terminates before retrieval. Chroma errors and empty/low-relevance retrieval fall back to the fixed synthetic tool registry. Tool adapter exceptions are recorded and retried once. MCP startup/discovery/invocation has a hard client timeout. Missing evidence produces a no-evidence response rather than fabricated facts. Execution-limit violations terminate the graph.

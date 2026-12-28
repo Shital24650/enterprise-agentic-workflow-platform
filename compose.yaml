@@ -1,6 +1,9 @@
 services:
   agent-api:
-    build: .
+    build:
+      context: .
+      args:
+        INSTALL_OBSERVABILITY: ${INSTALL_OBSERVABILITY:-false}
     image: enterprise-agentic-workflow-platform:local
     restart: unless-stopped
     ports:
@@ -27,6 +30,11 @@ services:
       CHROMA_PERSIST_DIR: /var/lib/agent/chroma_db
       EMBEDDING_MODEL: ${EMBEDDING_MODEL:-sentence-transformers/all-MiniLM-L6-v2}
       MAX_AGENT_STEPS: ${MAX_AGENT_STEPS:-8}
+      MCP_ENABLED: ${MCP_ENABLED:-true}
+      MCP_TIMEOUT_SECONDS: ${MCP_TIMEOUT_SECONDS:-15}
+      OTEL_ENABLED: ${OTEL_ENABLED:-false}
+      OTEL_OTLP_ENDPOINT: ${OTEL_OTLP_ENDPOINT:-}
+      OTEL_SERVICE_NAME: ${OTEL_SERVICE_NAME:-enterprise-agentic-workflow}
     volumes:
       - chroma-data:/var/lib/agent/chroma_db
     healthcheck:

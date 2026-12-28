@@ -34,6 +34,10 @@ result = asyncio.run(discover_tools_and_call("search_documents", "security incid
 print(result)
 ```
 
+## LangGraph integration and deterministic fallback
+
+The graph's tool node invokes the MCP client using the mapped tool name. The node validates record IDs and text before building answer context. MCP failures are classified without logging query contents, retried once, and then handled through the local fixture registry. The fallback keeps local development and recovery deterministic; `run_workflow(..., enable_mcp=False)` explicitly bypasses MCP for offline evaluation. `tests/integration/test_langgraph_mcp.py` starts the real stdio server process through the MCP SDK and asserts that the graph result records `execution_mode=mcp`; separate tests simulate an unavailable server and assert fallback after the bounded retry.
+
 ## Security notes
 
 - Only three named tools are exposed.
