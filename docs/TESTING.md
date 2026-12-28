@@ -34,11 +34,11 @@ The suite covers:
 
 ## Latest measured CI results
 
-Verified run: [GitHub Actions run #179](https://github.com/Shital24650/enterprise-agentic-workflow-platform/actions/runs/52243264613), tested commit `9f23eb1cbe76ced4838f10f24630ba401573143d`.
+Verified run: [GitHub Actions run #180](https://github.com/Shital24650/enterprise-agentic-workflow-platform/actions/runs/52243712917), tested commit `33d11f1bdb0f4168e77dcf20647bd36c791687ba`.
 
 | Python | Ruff | Tests | Skipped | Line coverage |
 |---|---|---:|---:|---:|
-| 3.11.18 | Passed | 68 passed | 0 | 85% |
+| 3.11.18 | Passed | 69 passed | 0 | 85% |
 | 3.14.11 | Passed | 68 passed | 0 | 84% |
 
 Both matrix jobs completed successfully and uploaded JUnit and coverage artifacts. Python 3.14 reported one warning. The CI load-test, Compose validation and container-build jobs also completed successfully. The load-test measurements are recorded in [Operations](OPERATIONS.md). The load-test is a GitHub-hosted runner smoke profile, not a production capacity benchmark.

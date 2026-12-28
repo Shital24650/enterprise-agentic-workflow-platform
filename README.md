@@ -119,20 +119,20 @@ print(employees_by_department(graph, "Engineering"))
 
 ## Verified CI results
 
-**Verified GitHub Actions run:** [Run #179 — CI](https://github.com/Shital24650/enterprise-agentic-workflow-platform/actions/runs/52243264613)  
-**Tested commit:** `9f23eb1cbe76ced4838f10f24630ba401573143d`  
+**Verified GitHub Actions run:** [Run #180 — CI](https://github.com/Shital24650/enterprise-agentic-workflow-platform/actions/runs/52243712917)  
+**Tested commit:** `33d11f1bdb0f4168e77dcf20647bd36c791687ba`  
 **Workflow conclusion:** success; both Python test jobs, synthetic load test, Compose validation and container image build completed successfully.
 
 | Python | Ruff | Tests | Skipped | Line coverage |
 |---|---:|---:|---:|---:|
-| 3.11.18 | Passed | 68 passed | 0 | 85% |
-| 3.14.11 | Passed | 68 passed | 0 | 84% |
+| 3.11.18 | Passed | 69 passed | 0 | 85% |
+| 3.14.11 | Passed | 69 passed | 0 | 84% |
 
 Python 3.14 reported one warning. JUnit and coverage reports were uploaded for both versions. The 20-case agent golden set and three-query deterministic RAG regression remain synthetic fixture evaluations, not production model-quality results.
 
-The CI load-test job used the deterministic mock workflow, four fixed synthetic queries, 5 warm-up requests, then 100 measured requests at concurrency 10. It observed 236.197 requests/second, 41.483 ms mean latency, 53.126 ms p95 latency and zero failures on the GitHub-hosted runner. Full percentiles and environment details are recorded in [Operations](docs/OPERATIONS.md). This is a runner smoke measurement, not a production capacity claim.
+The CI load-test job used the deterministic mock workflow, four fixed synthetic queries, 5 warm-up requests, then 100 measured requests at concurrency 10. It observed 172.871 requests/second, 56.603 ms mean latency, 74.666 ms p95 latency and zero failures on the GitHub-hosted runner. Full percentiles and environment details are recorded in [Operations](docs/OPERATIONS.md). This is a runner smoke measurement, not a production capacity claim.
 
-Artifacts: [Python 3.11 tests](https://github.com/Shital24650/enterprise-agentic-workflow-platform/actions/runs/52243264613/artifacts/18028278133), [Python 3.14 tests](https://github.com/Shital24650/enterprise-agentic-workflow-platform/actions/runs/52243264613/artifacts/18028967164), [synthetic load-test JSON](https://github.com/Shital24650/enterprise-agentic-workflow-platform/actions/runs/52243264613/artifacts/18029665467).
+Artifacts: [Python 3.11 tests](https://github.com/Shital24650/enterprise-agentic-workflow-platform/actions/runs/52243712917/artifacts/18028198245), [Python 3.14 tests](https://github.com/Shital24650/enterprise-agentic-workflow-platform/actions/runs/52243712917/artifacts/18027524472), [synthetic load-test JSON](https://github.com/Shital24650/enterprise-agentic-workflow-platform/actions/runs/52243712917/artifacts/18029486803).
 
 The load-test job generates its demo bearer token at runtime; no fixed credential is stored in the workflow. These results apply to the exact tested commit linked above. CI does not contact a real OAuth provider or enterprise API, and the Docker job builds an image without deploying it.
 
