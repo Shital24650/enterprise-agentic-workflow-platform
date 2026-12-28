@@ -15,9 +15,17 @@ TOOL_BY_INTENT = {
 def validate_request(state: WorkflowState) -> dict[str, object]:
     query = state["query"].strip()
     if not query:
-        return {"status": "invalid", "errors": ["query must not be empty"], "steps": 1}
+        return {
+            "status": "invalid",
+            "errors": ["query must not be empty"],
+            "steps": 1,
+        }
     if len(query) > 2000:
-        return {"status": "invalid", "errors": ["query exceeds 2000 characters"], "steps": 1}
+        return {
+            "status": "invalid",
+            "errors": ["query exceeds 2000 characters"],
+            "steps": 1,
+        }
     return {"query": query, "status": "running", "steps": 1}
 
 
@@ -27,11 +35,18 @@ def classify_intent(state: WorkflowState) -> dict[str, object]:
         intent = "ticket_search"
     elif any(word in query for word in ("document", "playbook", "standard", "guide")):
         intent = "document_search"
-    elif any(word in query for word in ("policy", "leave", "holiday", "remote", "expense", "reimburse")):
+    elif any(
+        word in query
+        for word in ("policy", "leave", "holiday", "remote", "expense", "reimburse")
+    ):
         intent = "policy_lookup"
     else:
         intent = "document_search"
-    return {"intent": intent, "selected_tool": TOOL_BY_INTENT[intent], "steps": state["steps"] + 1}
+    return {
+        "intent": intent,
+        "selected_tool": TOOL_BY_INTENT[intent],
+        "steps": state["steps"] + 1,
+    }
 
 
 def invoke_tool(state: WorkflowState) -> dict[str, object]:
@@ -40,14 +55,25 @@ def invoke_tool(state: WorkflowState) -> dict[str, object]:
     attempts = state.get("attempts", 0) + 1
     max_steps = state.get("max_steps", 8)
     if steps > max_steps:
-        return {"status": "failed", "errors": state["errors"] + ["execution step limit reached"], "steps": steps, "attempts": attempts}
+        return {
+            "status": "failed",
+            "errors": state["errors"] + ["execution step limit reached"],
+            "steps": steps,
+            "attempts": attempts,
+        }
     tool = TOOL_REGISTRY.get(state["selected_tool"])
     if tool is None:
-        return {"status": "failed", "errors": state["errors"] + ["tool is not allowlisted"], "steps": steps, "attempts": attempts}
+        return {
+            "status": "failed",
+            "errors": state["errors"] + ["tool is not allowlisted"],
+            "steps": steps,
+            "attempts": attempts,
+        }
     try:
         records = tool(state["query"])
-        context = "\n".join(
-            f"[{record['id']}] {record.get('title', record.get('name', 'Record'))}: {record['text']}"
+        context = "\\n".join(
+            f"[{record['id']}] "
+            f"{record.get('title', record.get('name', 'Record'))}: {record['text']}"
             for record in records
         )
         sources = [record["id"] for record in records]
@@ -57,12 +83,17 @@ def invoke_tool(state: WorkflowState) -> dict[str, object]:
             "status": "evidence_found" if records else "no_evidence",
             "steps": steps,
             "attempts": attempts,
-            "result": {"tool": state["selected_tool"], "count": len(records), "records": records},
+            "result": {
+                "tool": state["selected_tool"],
+                "count": len(records),
+                "records": records,
+            },
         }
     except Exception as exc:  # defensive boundary around tool adapters
+        error = f"{type(exc).__name__}: tool invocation failed"
         return {
             "status": "tool_error",
-            "errors": state["errors"] + [f"{type(exc).__name__}: tool invocation failed"],
+            "errors": state["errors"] + [error],
             "steps": steps,
             "attempts": attempts,
         }
@@ -97,7 +128,3 @@ def route_after_tool(state: WorkflowState) -> str:
     if state["status"] == "failed":
         return "end"
     return "answer"
-
-
-def route_after_answer(state: WorkflowState) -> str:
-    return "end"
