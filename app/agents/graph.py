@@ -9,7 +9,9 @@ from app.agents.nodes import (
     classify_intent,
     generate_answer,
     invoke_tool,
+    retrieve_rag,
     route_after_classification,
+    route_after_rag,
     route_after_tool,
     route_after_validation,
     validate_request,
@@ -18,10 +20,11 @@ from app.agents.state import WorkflowState
 
 
 def build_workflow():
-    """Build a bounded graph; tool invocation has at most one retry."""
+    """Build RAG-first workflow with synthetic tool fallback and bounded retry."""
     graph = StateGraph(WorkflowState)
     graph.add_node("validate", validate_request)
     graph.add_node("classify", classify_intent)
+    graph.add_node("retrieve_rag", retrieve_rag)
     graph.add_node("invoke_tool", invoke_tool)
     graph.add_node("answer", generate_answer)
     graph.add_edge(START, "validate")
@@ -33,7 +36,12 @@ def build_workflow():
     graph.add_conditional_edges(
         "classify",
         route_after_classification,
-        {"invoke": "invoke_tool", "end": END},
+        {"rag": "retrieve_rag", "tool": "invoke_tool", "end": END},
+    )
+    graph.add_conditional_edges(
+        "retrieve_rag",
+        route_after_rag,
+        {"answer": "answer", "tool": "invoke_tool"},
     )
     graph.add_conditional_edges(
         "invoke_tool",
@@ -70,5 +78,4 @@ def run_workflow(
         "attempts": 0,
         "max_steps": max_steps,
     }
-    recursion_limit = max(10, max_steps * 2)
-    return workflow.invoke(initial, config={"recursion_limit": recursion_limit})
+    return workflow.invoke(initial, config={"recursion_limit": max(10, max_steps * 2)})
