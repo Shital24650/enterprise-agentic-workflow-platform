@@ -10,6 +10,10 @@ class FakeStore:
         self.records.extend(records)
         return len(records)
 
+    @property
+    def count(self):
+        return len(self.records)
+
     def search(self, query, *, top_k=4):
         return [{"id": self.records[0]["id"], "text": self.records[0]["text"]}]
 
