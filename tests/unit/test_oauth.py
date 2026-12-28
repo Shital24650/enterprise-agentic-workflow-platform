@@ -1,7 +1,10 @@
 """OAuth Authorization Code + PKCE tests using a mocked provider exchange."""
+import asyncio
 import base64
 import hashlib
 from urllib.parse import parse_qs, urlparse
+
+import httpx
 
 import pytest
 from fastapi import HTTPException
@@ -9,7 +12,13 @@ from fastapi.testclient import TestClient
 from pydantic import SecretStr
 
 from app.api import oauth
-from app.api.oauth import ACCESS_COOKIE, STATE_COOKIE, _read_state_cookie
+from app.api.oauth import (
+    ACCESS_COOKIE,
+    STATE_COOKIE,
+    _exchange_code,
+    _read_state_cookie,
+    fetch_oauth_principal,
+)
 from app.config import get_settings
 from app.main import app
 
@@ -134,11 +143,6 @@ def test_oauth_protected_workflow_requires_verified_session(monkeypatch) -> None
 
 
 def test_oauth_token_exchange_uses_pkce_verifier_and_userinfo(monkeypatch) -> None:
-    import asyncio
-    import httpx
-
-    from app.api.oauth import _exchange_code
-
     settings = configured_settings()
     requests = []
 
@@ -168,11 +172,6 @@ def test_oauth_token_exchange_uses_pkce_verifier_and_userinfo(monkeypatch) -> No
 
 
 def test_oauth_token_exchange_rejects_invalid_access_token(monkeypatch) -> None:
-    import asyncio
-    import httpx
-
-    from app.api.oauth import fetch_oauth_principal
-
     settings = configured_settings()
 
     def handler(request):
