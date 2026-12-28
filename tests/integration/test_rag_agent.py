@@ -74,3 +74,4 @@ def test_rag_precision_and_recall_against_labeled_fixture_sources(tmp_path) -> N
     assert metrics["queries"] == 3
     assert metrics["precision"] == 1.0
     assert metrics["recall"] == 1.0
+    print("RAG_RETRIEVAL_METRICS", metrics)
