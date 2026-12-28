@@ -2,47 +2,51 @@
 
 **Target:** Associate Agentic Application Developer, Qualcomm India, Bengaluru  
 **Reviewed:** 28 December 2026  
-**Basis:** Public job listing describing the 0–2 year role, responsibilities and required/preferred skills. Re-check the employer's careers page before applying because listings can change.
+**Role source:** [Qualcomm Associate Agentic Application Developer listing](https://in.linkedin.com/jobs/view/associate-agentic-application-developer-at-qualcomm-4497197975). Verify current availability and wording on Qualcomm Careers before applying.
 
 ## Role summary
 
-The listing describes an early-career engineer who implements LangGraph workflow phases, MCP tool wrappers, RAG ingestion/chunking, ontology entries, golden test cases and CI evaluation under guidance from senior engineers and domain experts. Required skills include Python, type annotations, pytest, graph-based agent frameworks, MCP/tool-serving patterns, vector databases/embeddings, Git and CI. Preferred areas include RAG/agent projects, OWL/RDF/SPARQL, OAuth REST integration, workflow orchestration, LLM evaluation and open-source contributions.
+The listing describes an early-career engineer who implements LangGraph workflow phases, MCP tool wrappers, RAG ingestion/chunking, ontology entries, golden test cases and CI evaluation under senior engineer and domain expert guidance. Required skills include Python, type annotations, pytest, graph-based agent frameworks, MCP/tool-serving patterns, vector databases/embeddings, Git and CI. Preferred areas include RAG/agent projects, OWL/RDF/SPARQL, OAuth REST integration, workflow orchestration, LLM evaluation and open-source contributions.
 
 ## Project-to-role mapping
 
-| Job requirement | Evidence in this repository | Honest limitation |
+| Job requirement | Evidence in this repository | Assessment and boundary |
 |---|---|---|
-| Python, functions/classes, type annotations, pytest | Typed state, typed helper interfaces, unit and integration tests | Tests must be executed on the final commit; code presence alone is not a test result |
-| LangGraph nodes and edges | Validation, classification, tool and answer nodes; conditional routes and bounded retry/termination | Rule-based classifier and small synthetic workflow; not a production multi-agent platform |
-| MCP wrappers and tool discovery | MCP stdio server exposing document, policy and ticket tools; client lists and calls discovered tools | Only synthetic in-process data; no enterprise source credentials or remote authenticated MCP deployment |
-| Retry, auth and failure handling | Tool retry once, allowlist, input limits, bearer-auth API example and failure tests | Demo bearer token is not full OAuth 2.0 or production identity integration |
-| RAG ingestion and chunking | TXT/Markdown/PDF extraction, overlapping chunks, local Sentence Transformers and ChromaDB | No scanned-PDF OCR; no benchmark comparing multiple embedding models; RAG module is not yet a graph node in the main workflow |
-| OWL/RDF ontology work | RDF employee/department/policy triples and SPARQL queries | OWL concepts are documented; no OWL ontology file or reasoner; sample graph is not domain-expert validated |
-| Golden datasets and evaluation | 20 labeled synthetic cases; tool accuracy, evidence-backed completion, failure rate, retrieval precision/recall functions | Dataset is small and synthetic; does not establish production model quality |
-| CI and regression testing | GitHub Actions installs dependencies, runs Ruff/pytest and uploads reports | Final commit must show a successful Actions run before claiming CI passes |
-| Technical documentation | Architecture, API, MCP, RAG, security, evaluation and interview guides | Does not demonstrate live discovery sessions or review cycles with domain experts |
-| OAuth/workflow orchestration (preferred) | Bearer token concepts and bounded LangGraph execution | No Authorization Code/PKCE, client credentials, token validation, Temporal or Airflow |
-| Open-source contribution (preferred) | Public project repository | Creating this repository alone is not evidence of accepted external open-source contributions |
+| Python, classes, type annotations, pytest | Typed workflow state, Python modules, unit/integration tests | Strong project evidence; no claim of production tenure |
+| LangGraph nodes and edges | Validation, classification, Chroma retrieval, fallback tools, answer generation, conditional routing, bounded retries and execution limits | Strong; rule-based intent classifier and small reference workflow |
+| MCP wrappers and tool discovery | MCP stdio server, three tools, client discovery, schema validation, allowlist and timeout tests | Strong protocol demonstration; synthetic fixtures only, not real enterprise connectors |
+| Retry, authentication and failure handling | Bounded tool retry, MCP timeout, query validation, OAuth state/PKCE checks, provider userinfo validation | Strong foundation; provider not configured, no fine-grained MCP scopes |
+| RAG ingestion and chunking | TXT/Markdown/PDF extraction, overlap chunking, Chroma retrieval, RAG graph node and source propagation | Strong end-to-end code path; Sentence Transformer is optional extra and not used in CI tests |
+| Embedding model comparisons | Local Sentence Transformer integration point and deterministic token-hash test vectors | Gap: no comparison of multiple production embedding models or reviewed benchmark |
+| OWL/RDF ontology work | RDF employee/department/policy triples and SPARQL helpers | Partial: OWL is documented; no OWL ontology/reasoner, and RDF graph is not queried from the main agent graph |
+| Golden datasets and evaluation | 20 synthetic tool cases, tool-selection/completion/failure metrics, 3 labeled Chroma retrieval cases with precision/recall | Good regression foundation; small synthetic data, no domain-expert review |
+| CI and regression testing | GitHub Actions runs Ruff and pytest, prints evaluation metrics and uploads JUnit/coverage artifacts | Strong when the latest run is green; use the linked run and its artifact for exact results |
+| Workflow decision documentation | Knowledge placement guide explains ontology vs RAG vs prompt | Useful design evidence; not validated in a real discovery session |
+| OAuth (preferred) | Authorization Code client with PKCE S256, signed state, code exchange, HttpOnly cookie and userinfo checks | Partial: minimal OAuth client, no real provider, refresh/revocation, JWT validation or scopes |
+| Workflow orchestration (preferred) | LangGraph execution and bounded transitions | Partial: no Temporal/Airflow |
+| Collaboration with domain experts | Interview/documentation material and synthetic examples | Not demonstrated by repository; requires real review evidence |
+| Open-source AI contributions | Public repository with reproducible code and CI | A public personal repository is not proof of accepted external open-source contributions |
 
-## Risk-ranked gaps
+## Remaining gaps, prioritized
 
-1. **OAuth and authorization depth — high.** Replace the educational shared bearer token with an identity-provider integration, validate issuer/audience/signature/expiry, and enforce tool-specific scopes.
-2. **Enterprise integrations — high.** Implement one approved, read-only connector using a test tenant or documented sandbox. Do not present the synthetic fixtures as a real integration.
-3. **RAG-to-agent integration and retrieval benchmarking — medium/high.** Add a graph node that retrieves from Chroma, cite chunk/source IDs in the final result, and compare at least two local embedding models on a reviewed dataset.
-4. **Ontology maturity — medium.** Add a versioned OWL ontology, constraints and a reasoner-based consistency check; document which facts belong in the graph versus RAG.
-5. **Evaluation depth — medium.** Grow the golden dataset with domain-reviewed cases, adversarial examples and model-version regression tracking. Report metrics from an actual final-commit run.
-6. **Collaboration evidence — medium.** Practice capturing an example workflow from a domain expert, documenting ambiguities and showing how review feedback changed the implementation.
-7. **Production engineering — medium.** Add structured tracing, audit events, rate limits, tenant isolation, load tests and operational dashboards.
+1. **Real enterprise data source:** implement one read-only MCP connector against an approved sandbox or documented test API. Keep tenant and permission boundaries explicit.
+2. **OAuth hardening:** configure a real identity provider, validate provider-specific issuer/audience and scopes, add refresh/revocation handling, and test the actual provider flow. Current CI mocks provider responses.
+3. **Embedding comparisons:** install `.[embeddings]`, compare at least two local models on a reviewed dataset, and tune the relevance threshold using measured retrieval quality.
+4. **Ontology maturity:** add a versioned OWL ontology, constraints and a reasoner-based consistency check. Add domain expert review.
+5. **Evaluation depth:** expand beyond 20 tool examples and 3 RAG fixtures; add adversarial, ambiguous, stale-document and access-control cases. Review golden labels with domain experts.
+6. **RDF integration:** add a graph retrieval node only where relationships improve the answer; cite the triples/source graph and test conflicts with RAG evidence.
+7. **Collaboration evidence:** capture a real workflow discovery, unresolved questions, peer feedback and resulting implementation changes.
+8. **Production operations:** add tracing, audit events, rate limiting, tenant isolation, secret rotation, load tests, alerting and deployment evidence.
 
 ## Interview demonstration sequence
 
-1. Explain the typed LangGraph state and draw the conditional path for invalid input, successful retrieval and tool failure.
-2. Run the MCP client and show the discovery-before-invocation behavior.
-3. Ingest a synthetic Markdown file and retrieve a chunk from Chroma using local embeddings.
-4. Query the RDF graph with SPARQL and explain why a relationship belongs in a graph while long policy text belongs in RAG.
-5. Run the 20-case evaluation and explain precision, recall, tool selection, completion and failure metrics.
-6. Show a failing test or failure-injection case and explain whether the defect is in the agent, tool or fixture.
+1. Explain typed state and draw the path for invalid input, successful Chroma retrieval, empty-index fallback and tool failure.
+2. Run the MCP stdio client and show discovery, schema validation and invocation.
+3. Ingest a synthetic Markdown file, retrieve it from Chroma and show the resulting source ID in the LangGraph answer.
+4. Query the RDF graph with SPARQL and explain why structured relationships belong in a graph while long policy text belongs in RAG.
+5. Run the 20-case tool evaluation and 3-case RAG retrieval regression; explain what the synthetic metrics do and do not prove.
+6. Demonstrate OAuth PKCE with mocked provider responses, then explain what still needs to be configured for a real identity provider.
 
 ## Overall assessment
 
-The project maps directly to a substantial portion of the role's implementation vocabulary and makes a useful interview demonstration. It does **not** prove production experience, full OAuth 2.0, real enterprise integration, domain-expert ontology review, or model-quality benchmarking. Present it as a deliberately scoped, deterministic reference implementation and be ready to explain the limitations above.
+This is now a credible, testable portfolio demonstration of the role's core implementation patterns. It is not a production enterprise platform. It does not prove real enterprise integration, provider-backed OAuth deployment, model comparison, domain-expert validation, Temporal/Airflow experience or accepted external open-source contributions. Present it as a deterministic reference implementation and be ready to explain these boundaries.
