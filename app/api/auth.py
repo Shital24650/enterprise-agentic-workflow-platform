@@ -29,7 +29,12 @@ async def require_principal(
         return await fetch_oauth_principal(oauth_access_token, settings)
     expected = settings.demo_bearer_token.get_secret_value()
     supplied = credentials.credentials if credentials else ""
-    if settings.auth_mode != "demo" or not expected or not hmac.compare_digest(supplied, expected):
+    if settings.auth_mode == "demo" and not expected:
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail="Demo bearer authentication is not configured",
+        )
+    if settings.auth_mode != "demo" or not hmac.compare_digest(supplied, expected):
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
             detail="Invalid or missing bearer token",
