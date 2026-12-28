@@ -1,0 +1,53 @@
+"""LangGraph workflow assembly and safe invocation helper."""
+from __future__ import annotations
+
+from uuid import uuid4
+
+from langgraph.graph import END, START, StateGraph
+
+from app.agents.nodes import (
+    classify_intent,
+    generate_answer,
+    invoke_tool,
+    route_after_tool,
+    route_after_validation,
+    validate_request,
+)
+from app.agents.state import WorkflowState
+
+
+def build_workflow():
+    """Build a bounded graph; tool invocation has at most one retry."""
+    graph = StateGraph(WorkflowState)
+    graph.add_node("validate", validate_request)
+    graph.add_node("classify", classify_intent)
+    graph.add_node("invoke_tool", invoke_tool)
+    graph.add_node("answer", generate_answer)
+    graph.add_edge(START, "validate")
+    graph.add_conditional_edges("validate", route_after_validation, {"classify": "classify", "end": END})
+    graph.add_edge("classify", "invoke_tool")
+    graph.add_conditional_edges("invoke_tool", route_after_tool, {"retry": "invoke_tool", "answer": "answer"})
+    graph.add_edge("answer", END)
+    return graph.compile()
+
+
+workflow = build_workflow()
+
+
+def run_workflow(query: str, *, request_id: str | None = None, max_steps: int = 8) -> WorkflowState:
+    """Run one request with explicit initial state and a LangGraph recursion guard."""
+    initial: WorkflowState = {
+        "request_id": request_id or str(uuid4()),
+        "query": query,
+        "intent": "",
+        "selected_tool": "",
+        "context": "",
+        "answer": "",
+        "status": "pending",
+        "steps": 0,
+        "errors": [],
+        "sources": [],
+        "attempts": 0,
+        "max_steps": max_steps,
+    }
+    return workflow.invoke(initial, config={"recursion_limit": max(10, max_steps * 2)})
