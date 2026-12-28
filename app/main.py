@@ -1,0 +1,13 @@
+"""FastAPI application entry point (initial scaffold)."""
+from fastapi import FastAPI
+
+from app.config import get_settings
+
+settings = get_settings()
+app = FastAPI(title=settings.app_name, version="0.1.0")
+
+
+@app.get("/health", tags=["system"])
+def health() -> dict[str, str]:
+    """Return process health without exposing configuration or secrets."""
+    return {"status": "ok", "service": settings.app_name}
