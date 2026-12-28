@@ -1,0 +1,52 @@
+# Operations, tracing and deployment
+
+## Operational endpoints
+
+- `GET /health`: process liveness; does not initialize downstream services.
+- `GET /ready`: checks that the local Chroma client can be opened and queried for collection count. An empty collection is ready; it is a valid first-run state.
+- `GET /metrics`: JSON snapshot of request/operation counters and latency aggregates. It is process-local and intended for local evaluation, not a multi-worker metrics backend.
+
+The API adds or propagates `X-Request-ID`, returns it on the response, and emits JSON logs. Trace spans cover the workflow invocation, individual LangGraph nodes, RAG retrieval and MCP discovery/invocation. Spans carry request and trace identifiers, duration and success/error outcome. Do not put user queries, access tokens, OAuth codes or document contents in span attributes.
+
+The in-memory metrics registry resets on process restart and is not shared between workers. Before horizontal scaling, export metrics to a shared backend and use an OpenTelemetry collector or equivalent trace exporter. The current implementation logs trace spans; it is not an OTLP exporter.
+
+## Reproducible load test
+
+Run the API with mock LLM and synthetic fixture data, then set a private bearer token in the shell:
+
+```bash
+export DEMO_BEARER_TOKEN='your-local-secret'
+python -m app.loadtest --base-url http://127.0.0.1:8000 --requests 200 --concurrency 10 --timeout 10 --output loadtest-results.json
+```
+
+The workload is versioned as `synthetic_policy_document_ticket_v1` and cycles through four fixed policy/document/ticket queries. The report includes request count, wall-clock duration, throughput, mean/p50/p95/p99/max latency, HTTP status counts, failure count and failure rate. Run the same request count, concurrency, timeout, machine, Python version and application configuration when comparing revisions. Do not compare results across different hardware or with optional hosted LLMs as if they were equivalent. The result file is generated locally and should not be committed unless it is a clearly labeled, reproducible measurement with environment metadata.
+
+## Container deployment
+
+Build and start the local container:
+
+```bash
+cp .env.example .env
+# Edit .env and set a unique DEMO_BEARER_TOKEN. Keep .env untracked.
+docker compose build
+sh scripts/deploy_compose.sh
+docker compose ps
+```
+
+The compose file binds to loopback by default. Keep it behind a TLS-terminating reverse proxy for remote access; do not expose the demo bearer mode directly to the public internet. Persistent Chroma data uses a named volume. The image runs as a non-root user and contains no credentials.
+
+To stop the service: `docker compose down`. This preserves the named volume. To remove synthetic persisted data too: `docker compose down -v`.
+
+## Secrets and environment configuration
+
+Use an untracked local `.env` file for local compose. For hosted environments, inject secrets through the platform's secret manager or deployment environment; do not bake them into Docker build arguments, image layers, source files or logs. Rotate credentials if they are exposed. Use OAuth provider secrets only in the deployment environment and set secure cookies behind HTTPS. Use a distinct strong bearer secret for demo deployments; production authentication requires provider-specific validation and authorization hardening described in [Security](SECURITY.md).
+
+## Verification and rollback
+
+After deployment, verify `/health` and `/ready`, authenticate a synthetic workflow request, inspect JSON logs for a matching request ID, and run a small load-test smoke profile (for example 20 requests at concurrency 2). Record image digest, commit SHA, runtime configuration (excluding secret values), test run and load-test environment with the deployment record.
+
+For a compose deployment, keep the previously working image available and pin releases by immutable image digest or version tag rather than `latest`. To roll back, restore the previous image reference in the compose deployment configuration, run `docker compose pull agent-api && docker compose up -d --no-deps agent-api`, then repeat health/readiness and authenticated smoke checks. This is an operator procedure; no remote production deployment or automated cloud rollback has been performed by this repository change.
+
+## Current deployment status
+
+Container packaging and local Compose startup/health checks are implemented as configuration and scripts. They have not been executed in this environment and no hosted deployment has been completed or verified. A Docker image build, successful local deployment and hosted deployment must be reported separately.

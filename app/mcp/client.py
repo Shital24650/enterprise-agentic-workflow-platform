@@ -8,6 +8,8 @@ from typing import Any
 from mcp import ClientSession, StdioServerParameters
 from mcp.client.stdio import stdio_client
 
+from app.observability import trace_span
+
 CLIENT_TOOL_ALLOWLIST = {"search_documents", "get_employee_policy", "search_tickets"}
 
 
@@ -34,34 +36,37 @@ async def discover_tools_and_call(
         args=["-m", "app.mcp.server"],
         env=None,
     )
-    try:
-        async with asyncio.timeout(timeout_seconds):
-            async with stdio_client(server) as (read_stream, write_stream):
-                async with ClientSession(read_stream, write_stream) as session:
-                    await session.initialize()
-                    discovered = await session.list_tools()
-                    schemas = {tool.name: tool.inputSchema for tool in discovered.tools}
-                    schema = schemas.get(tool_name)
-                    if schema is None:
-                        raise RuntimeError(
-                            f"MCP server did not expose required tool: {tool_name}"
+    with trace_span("mcp", "client.discover_and_call"):
+        try:
+            async with asyncio.timeout(timeout_seconds):
+                async with stdio_client(server) as (read_stream, write_stream):
+                    async with ClientSession(read_stream, write_stream) as session:
+                        await session.initialize()
+                        discovered = await session.list_tools()
+                        schemas = {tool.name: tool.inputSchema for tool in discovered.tools}
+                        schema = schemas.get(tool_name)
+                        if schema is None:
+                            raise RuntimeError(
+                                f"MCP server did not expose required tool: {tool_name}"
+                            )
+                        properties = schema.get("properties", {})
+                        required = schema.get("required", [])
+                        query_is_string = properties.get("query", {}).get("type") == "string"
+                        if not query_is_string or "query" not in required:
+                            raise RuntimeError("MCP tool query argument schema is not supported")
+                        result = await session.call_tool(
+                            tool_name,
+                            arguments={"query": query.strip()},
                         )
-                    properties = schema.get("properties", {})
-                    required = schema.get("required", [])
-                    query_is_string = properties.get("query", {}).get("type") == "string"
-                    if not query_is_string or "query" not in required:
-                        raise RuntimeError("MCP tool query argument schema is not supported")
-                    result = await session.call_tool(
-                        tool_name,
-                        arguments={"query": query.strip()},
-                    )
-                    return {
-                        "tool": tool_name,
-                        "is_error": result.isError,
-                        "content": [
-                            item.model_dump() if hasattr(item, "model_dump") else str(item)
-                            for item in result.content
-                        ],
-                    }
-    except TimeoutError as exc:
-        raise TimeoutError(f"MCP operation exceeded {timeout_seconds:.1f}s timeout") from exc
+                        return {
+                            "tool": tool_name,
+                            "is_error": result.isError,
+                            "content": [
+                                item.model_dump() if hasattr(item, "model_dump") else str(item)
+                                for item in result.content
+                            ],
+                        }
+        except TimeoutError as exc:
+            raise TimeoutError(
+                f"MCP operation exceeded {timeout_seconds:.1f}s timeout"
+            ) from exc

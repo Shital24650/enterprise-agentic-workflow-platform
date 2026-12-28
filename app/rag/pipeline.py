@@ -4,6 +4,7 @@ from __future__ import annotations
 from collections.abc import Iterable
 from pathlib import Path
 
+from app.observability import trace_span
 from app.rag.ingest import ingest_paths
 from app.rag.store import ChromaDocumentStore
 
@@ -26,6 +27,7 @@ class RAGPipeline:
 
     def search(self, query: str, *, top_k: int = 4) -> list[dict[str, object]]:
         """Return nearest evidence chunks, or an empty list for an empty index."""
-        if not self.has_documents:
-            return []
-        return self.store.search(query, top_k=top_k)
+        with trace_span("rag", "retrieval.search"):
+            if not self.has_documents:
+                return []
+            return self.store.search(query, top_k=top_k)

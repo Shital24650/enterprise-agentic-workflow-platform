@@ -12,6 +12,7 @@ class Settings(BaseSettings):
 
     app_name: str = "Enterprise Agentic Workflow Platform"
     app_env: str = "development"
+    log_level: str = "INFO"
     auth_mode: str = "demo"
     demo_bearer_token: SecretStr = Field(default=SecretStr(""))
     oauth_client_id: str | None = None

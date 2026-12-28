@@ -12,7 +12,10 @@ A deterministic-first Python 3.11+ reference application demonstrating a LangGra
 | RAG | TXT/Markdown/PDF extraction, overlapping chunks, ChromaDB persistence, similarity retrieval and graph integration | CI injects deterministic vectors; real Sentence Transformer model is optional |
 | MCP | stdio server, three tools, client discovery, schema/allowlist checks, timeout and error tests | Synthetic data only; graph fallback uses shared local tool functions directly |
 | Authentication | Demo bearer mode fails closed without configured secret; OAuth Authorization Code + PKCE S256 client | OAuth provider must be configured; no auth server, refresh/revocation or fine-grained scopes |
-| API | FastAPI health and authenticated workflow endpoints; OAuth routes | Local app; no hosted deployment |
+| API | FastAPI liveness, readiness, metrics and authenticated workflow endpoints; OAuth routes | Local app; no hosted deployment |
+| Observability | JSON request logs, request/trace IDs, LangGraph node/workflow spans, RAG and MCP spans, process-local counters and latency aggregates | In-process metrics; no OTLP exporter or shared multi-worker backend |
+| Load testing | Fixed synthetic workload with warm-up, concurrency control, latency percentiles, throughput and failure-rate output | Measurements must be run on the target host; no benchmark values are claimed here |
+| Deployment | Non-root Docker image, Compose health checks and local deploy/rollback helper | Local container path; no hosted deployment verified |
 | Evaluation | 20-case tool golden dataset; tool selection, completion and failure metrics; 3-case Chroma precision/recall regression | Small synthetic fixtures, not a production benchmark |
 | Knowledge graph | RDF employee/department/policy triples and SPARQL helpers | RDF module is not called by the main agent graph; no OWL reasoner |
 | CI/CD | GitHub Actions installs `.[dev]`, runs Ruff and pytest, prints evaluation metrics and uploads JUnit/coverage artifacts | Check the Actions run for the exact commit and measured results |
@@ -50,7 +53,9 @@ If demo auth is selected without a token, the API fails closed with HTTP 503.
 uvicorn app.main:app --reload
 ```
 
-- Health: `GET http://127.0.0.1:8000/health`
+- Liveness: `GET http://127.0.0.1:8000/health`
+- Readiness: `GET http://127.0.0.1:8000/ready`
+- Operational metrics: `GET http://127.0.0.1:8000/metrics`
 - Workflow: `POST http://127.0.0.1:8000/api/v1/workflow`
 - OpenAPI UI: `http://127.0.0.1:8000/docs`
 
@@ -142,6 +147,31 @@ CI prints:
 
 The CI workflow uploads a JUnit XML report and coverage XML. Do not quote a test count or score without checking the latest completed run and its artifact: [GitHub Actions](https://github.com/Shital24650/enterprise-agentic-workflow-platform/actions).
 
+
+## Operations and load testing
+
+The application emits JSON logs and correlates requests with `X-Request-ID` and trace IDs. LangGraph workflow/node execution, RAG retrieval, MCP client operations and HTTP request completion emit trace-span lifecycle events. `/metrics` exposes process-local request/operation counters and latency aggregates; `/ready` checks local Chroma availability.
+
+Run a reproducible synthetic load profile after starting the API and exporting a private local bearer token:
+
+```bash
+export DEMO_BEARER_TOKEN='your-local-secret'
+python -m app.loadtest --requests 200 --concurrency 10 --warmup 5 --output loadtest-results.json
+```
+
+The script reports observed throughput, mean/p50/p95/p99/max latency and HTTP failure rate. No benchmark values are published until a workload has actually been run and its host/runtime configuration recorded.
+
+## Container deployment
+
+```bash
+cp .env.example .env
+# Set a unique DEMO_BEARER_TOKEN in the untracked .env file.
+docker compose build
+sh scripts/deploy_compose.sh
+```
+
+Compose binds to loopback by default. Use TLS and an appropriate production identity/authorization design before remote exposure. The helper verifies liveness/readiness and attempts to restore the previous local image if the new container fails verification. No hosted deployment is implied. See [Operations](docs/OPERATIONS.md).
+
 ## Architecture
 
 ```mermaid
@@ -177,7 +207,7 @@ flowchart TD
 - Add a real read-only enterprise connector in a sandbox, with scopes and audit events.
 - Add OWL ontology constraints/reasoning and integrate RDF retrieval only where graph relationships add value.
 - Harden OAuth with provider-specific issuer/audience/scope validation, refresh/revocation and production CSRF review.
-- Add tenant isolation, document ACL filtering, PII controls, rate limits, tracing, load tests and deployment automation.
+- Add tenant isolation, document ACL filtering, PII controls, rate limits, OTLP trace export, shared metrics, and hosted deployment automation.
 - PDF extraction does not OCR scanned pages; chunking is character-based.
 
 ## Documentation
@@ -191,6 +221,7 @@ flowchart TD
 - [Security and OAuth](docs/SECURITY.md)
 - [Evaluation](docs/EVALUATION.md)
 - [Testing](docs/TESTING.md)
+- [Operations, load testing and deployment](docs/OPERATIONS.md)
 
 ## License
 

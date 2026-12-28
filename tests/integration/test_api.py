@@ -26,6 +26,10 @@ def configure_test_bearer(monkeypatch):
         def search(self, query: str, *, top_k: int = 4):
             return []
 
+        @property
+        def has_documents(self):
+            return False
+
     monkeypatch.setattr(nodes, "get_rag_pipeline", lambda: EmptyRAG())
 
 
@@ -47,6 +51,7 @@ def test_authenticated_workflow_returns_structured_result() -> None:
         json={"query": "remote work policy"},
     )
     assert response.status_code == 200
+    assert response.headers["X-Request-ID"]
     body = response.json()
     assert body["status"] == "completed"
     assert body["tool"] == "retrieve_employee_policy"

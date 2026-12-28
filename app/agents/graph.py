@@ -1,6 +1,7 @@
 """LangGraph workflow assembly and safe invocation helper."""
 from __future__ import annotations
 
+from collections.abc import Callable
 from uuid import uuid4
 
 from langgraph.graph import END, START, StateGraph
@@ -17,16 +18,25 @@ from app.agents.nodes import (
     validate_request,
 )
 from app.agents.state import WorkflowState
+from app.observability import trace_span
+
+
+def _traced_node(name: str, node: Callable[[WorkflowState], dict[str, object]]):
+    """Wrap a LangGraph node without changing its state contract."""
+    def invoke(state: WorkflowState) -> dict[str, object]:
+        with trace_span("langgraph.node", name):
+            return node(state)
+    return invoke
 
 
 def build_workflow():
     """Build RAG-first workflow with synthetic tool fallback and bounded retry."""
     graph = StateGraph(WorkflowState)
-    graph.add_node("validate", validate_request)
-    graph.add_node("classify", classify_intent)
-    graph.add_node("retrieve_rag", retrieve_rag)
-    graph.add_node("invoke_tool", invoke_tool)
-    graph.add_node("answer", generate_answer)
+    graph.add_node("validate", _traced_node("validate", validate_request))
+    graph.add_node("classify", _traced_node("classify", classify_intent))
+    graph.add_node("retrieve_rag", _traced_node("retrieve_rag", retrieve_rag))
+    graph.add_node("invoke_tool", _traced_node("invoke_tool", invoke_tool))
+    graph.add_node("answer", _traced_node("answer", generate_answer))
     graph.add_edge(START, "validate")
     graph.add_conditional_edges(
         "validate",
@@ -80,4 +90,5 @@ def run_workflow(
         "max_steps": max_steps,
         "rag_enabled": enable_rag,
     }
-    return workflow.invoke(initial, config={"recursion_limit": max(10, max_steps * 2)})
+    with trace_span("langgraph", "workflow.execute"):
+        return workflow.invoke(initial, config={"recursion_limit": max(10, max_steps * 2)})

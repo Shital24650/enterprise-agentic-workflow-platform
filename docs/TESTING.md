@@ -29,6 +29,8 @@ The suite covers:
 - MCP stdio startup, tool discovery, schema validation, invocation, invalid arguments, protocol errors and timeouts.
 - OAuth PKCE challenge/state, code exchange, userinfo validation, HttpOnly/Secure cookie behavior, expiry validation, expired/missing token rejection and fail-closed configuration.
 - RDF/SPARQL, API validation/authentication, RAG extraction/chunking, ChromaDB retrieval and golden evaluation.
+- Structured JSON formatting, trace-span success/failure accounting, request correlation IDs, readiness and metrics endpoints.
+- Deterministic load-test workload and percentile calculation helpers.
 
 ## Latest measured CI results
 
@@ -53,4 +55,21 @@ CI runs the 20-case tool-routing golden dataset and the 3-query Chroma retrieval
 
 These are controlled synthetic fixture regressions, not production model-quality scores. The RAG fixture uses deterministic token-hash vectors; it does not measure the optional Sentence Transformer model.
 
-No real OAuth provider or enterprise API is contacted by CI. Check the latest Actions run before quoting results for a newer commit.
+No real OAuth provider or enterprise API is contacted by CI. The container-build job validates image construction; it does not deploy the image. Check the latest Actions run before quoting results for a newer commit.
+
+## Operational test and load-test commands
+
+Run the focused operational tests:
+
+```bash
+pytest -q tests/unit/test_observability.py tests/unit/test_loadtest.py tests/integration/test_operational_endpoints.py tests/integration/test_api.py
+```
+
+For an actual API load test, start the application with deterministic mock mode and a private bearer token, then run:
+
+```bash
+export DEMO_BEARER_TOKEN='your-local-secret'
+python -m app.loadtest --requests 200 --concurrency 10 --warmup 5 --output loadtest-results.json
+```
+
+The report contains measured wall time, throughput, mean/p50/p95/p99/max latency, HTTP status counts and failure rate. Record CPU, memory, OS, Python version, commit SHA and configuration (never secret values) alongside any reported benchmark. Load tests are not run automatically in CI because shared runner capacity makes latency comparisons noisy.
