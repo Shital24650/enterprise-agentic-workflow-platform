@@ -32,7 +32,7 @@ def configured_settings():
             "oauth_token_url": "https://identity.example/token",
             "oauth_userinfo_url": "https://identity.example/userinfo",
             "oauth_redirect_uri": "http://testserver/oauth/callback",
-            "oauth_scope": "openid profile",
+            "oauth_scope": "profile",
             "oauth_state_secret": SecretStr("test-state-secret-not-for-production"),
             "oauth_cookie_secure": False,
             "oauth_timeout_seconds": 2.0,
