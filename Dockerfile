@@ -14,7 +14,7 @@ COPY data ./data
 RUN python -m pip install --no-cache-dir --upgrade pip \
     && python -m pip install --no-cache-dir . \
     && useradd --create-home --uid 10001 appuser \
-    && mkdir -p /var/lib/agent \
+    && mkdir -p /var/lib/agent/chroma_db \
     && chown -R appuser:appuser /opt/agent /var/lib/agent
 
 USER appuser

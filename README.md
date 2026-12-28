@@ -166,7 +166,6 @@ The script reports observed throughput, mean/p50/p95/p99/max latency and HTTP fa
 ```bash
 cp .env.example .env
 # Set a unique DEMO_BEARER_TOKEN in the untracked .env file.
-docker compose build
 sh scripts/deploy_compose.sh
 ```
 
@@ -198,7 +197,7 @@ flowchart TD
 
 **Optional:** Sentence Transformers local model weights (`.[embeddings]`) and Gemini (`.[gemini]` plus a user-supplied API key). Neither is required for CI or the mock workflow.
 
-**Not implemented:** real enterprise connectors, remote authenticated MCP transport, production OAuth/authorization server, refresh-token rotation, provider revocation, JWT signature validation, tenant-aware document ACLs, OWL reasoner, Temporal/Airflow orchestration, production deployment and operational monitoring.
+**Not implemented:** real enterprise connectors, remote authenticated MCP transport, production OAuth/authorization server, refresh-token rotation, provider revocation, JWT signature validation, tenant-aware document ACLs, OWL reasoner, Temporal/Airflow orchestration, hosted production deployment, OTLP trace export and shared external monitoring.
 
 ## Known limitations and future improvements
 

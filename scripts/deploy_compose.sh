@@ -5,10 +5,10 @@ IMAGE_REF="enterprise-agentic-workflow-platform:local"
 PREVIOUS_IMAGE="$(docker image inspect --format '{{.Id}}' "$IMAGE_REF" 2>/dev/null || true)"
 
 docker compose build agent-api
-if docker compose up -d --wait --wait-timeout 90 agent-api; then
-  HOST_PORT="$(docker compose port agent-api 8000 | awk -F: '{print $NF}')"
-  curl --fail --silent --show-error "http://127.0.0.1:${HOST_PORT}/health" >/dev/null
-  curl --fail --silent --show-error "http://127.0.0.1:${HOST_PORT}/ready" >/dev/null
+if docker compose up -d --wait --wait-timeout 90 agent-api \
+  && HOST_PORT="$(docker compose port agent-api 8000 | awk -F: '{print $NF}')" \
+  && curl --fail --silent --show-error "http://127.0.0.1:${HOST_PORT}/health" >/dev/null \
+  && curl --fail --silent --show-error "http://127.0.0.1:${HOST_PORT}/ready" >/dev/null; then
   echo "Deployment verified: health and readiness checks passed."
   exit 0
 fi

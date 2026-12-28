@@ -28,7 +28,6 @@ Build and start the local container:
 ```bash
 cp .env.example .env
 # Edit .env and set a unique DEMO_BEARER_TOKEN. Keep .env untracked.
-docker compose build
 sh scripts/deploy_compose.sh
 docker compose ps
 ```

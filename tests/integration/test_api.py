@@ -45,14 +45,20 @@ def test_workflow_requires_bearer_token() -> None:
 
 
 def test_authenticated_workflow_returns_structured_result() -> None:
+    correlation_id = "test-correlation-123"
     response = client.post(
         "/api/v1/workflow",
-        headers={"Authorization": "Bearer test-only-token"},
+        headers={
+            "Authorization": "Bearer test-only-token",
+            "X-Request-ID": correlation_id,
+        },
         json={"query": "remote work policy"},
     )
     assert response.status_code == 200
-    assert response.headers["X-Request-ID"]
+    assert response.headers["X-Request-ID"] == correlation_id
+    assert response.headers["X-Trace-ID"]
     body = response.json()
+    assert body["request_id"] == correlation_id
     assert body["status"] == "completed"
     assert body["tool"] == "retrieve_employee_policy"
     assert "POL-002" in body["sources"]
