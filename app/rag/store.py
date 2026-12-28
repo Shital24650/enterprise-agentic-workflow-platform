@@ -7,6 +7,8 @@ from typing import Sequence
 import chromadb
 from sentence_transformers import SentenceTransformer
 
+from app.config import get_settings
+
 
 class LocalEmbeddingFunction:
     """Generate vectors locally; no hosted embedding API or paid key is used."""
@@ -24,15 +26,19 @@ class ChromaDocumentStore:
 
     def __init__(
         self,
-        persist_dir: str | Path = "./chroma_db",
+        persist_dir: str | Path | None = None,
         collection_name: str = "enterprise_demo",
         embedding_function: object | None = None,
     ) -> None:
-        self.client = chromadb.PersistentClient(path=str(persist_dir))
+        settings = get_settings()
+        resolved_dir = persist_dir or settings.chroma_persist_dir
+        self.client = chromadb.PersistentClient(path=str(resolved_dir))
         self.collection = self.client.get_or_create_collection(
             name=collection_name, metadata={"hnsw:space": "cosine"}
         )
-        self.embedding_function = embedding_function or LocalEmbeddingFunction()
+        self.embedding_function = embedding_function or LocalEmbeddingFunction(
+            settings.embedding_model
+        )
 
     def add_documents(self, records: Sequence[dict[str, str]]) -> int:
         if not records:
