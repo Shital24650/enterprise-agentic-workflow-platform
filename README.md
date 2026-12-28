@@ -1,95 +1,150 @@
 # Enterprise Agentic Workflow Platform
 
-A deterministic-first enterprise agentic workflow application demonstrating Python, LangGraph, MCP, retrieval-augmented generation (RAG), ChromaDB, RDFLib and FastAPI. The repository uses synthetic enterprise fixtures only; it does not connect to real company systems.
+A deterministic-first Python 3.11+ reference application demonstrating LangGraph orchestration, MCP tools, local RAG, ChromaDB, Sentence Transformers, RDFLib/SPARQL and FastAPI. All enterprise records are fictional fixtures. The project does not connect to a real company system.
 
-## Project status
+## Implementation status
 
-**Scaffold initialized — implementation is in progress.** The current baseline includes Python packaging, environment-driven settings, typed workflow state, a deterministic offline response provider, synthetic-data directories and a GitHub Actions quality workflow. LangGraph orchestration, MCP transport, vector retrieval, RDF queries, API routes, authentication and evaluation are planned implementation milestones, not yet claimed as complete.
+| Capability | Status | Important boundary |
+|---|---|---|
+| Typed LangGraph workflow | Implemented | Deterministic rule-based intent classifier; bounded retry and step limit |
+| Synthetic document, policy and ticket tools | Implemented | In-memory fictional fixtures |
+| MCP server and client | Implemented | stdio transport; client discovers tools before invocation |
+| RAG ingestion and chunking | Implemented | TXT/Markdown/PDF text extraction; scanned PDF OCR is not included |
+| Local embeddings and ChromaDB | Implemented | Sentence Transformer model may download weights on first use |
+| RDF graph and SPARQL | Implemented | RDF triples and query helpers; no OWL reasoner |
+| FastAPI and demo bearer auth | Implemented | Educational shared-token example, not production OAuth |
+| Deterministic mock LLM | Implemented | Default; no API key or paid credits |
+| Gemini provider | Optional | Requires the optional extra and a user-supplied API key |
+| Golden evaluation | Implemented | 20 synthetic labeled examples; metrics must be executed |
+| GitHub Actions | Implemented | CI results are commit-specific; check Actions for actual outcome |
 
-## Design principles
-
-- Offline and deterministic by default; no paid API key or credit card required.
-- Optional Gemini integration is isolated behind environment configuration.
-- Synthetic enterprise documents, policies and tickets only.
-- Typed interfaces, bounded agent execution and explicit failure paths.
-- No hardcoded credentials or claims of production integrations.
-- Tests and metrics must be executed before reporting results.
-
-## Technology
-
-Python 3.11+, LangGraph, MCP Python SDK, FastAPI, ChromaDB, Sentence Transformers, RDFLib, pytest and GitHub Actions.
+The vector RAG and RDF graph modules are independently callable. They are not yet fused into every LangGraph request. The agent workflow currently routes through the local synthetic search tools. This distinction is intentional and avoids claiming an integration that is not present.
 
 ## Quick start
+
+Python 3.11 or newer:
 
 ```bash
 python -m venv .venv
 # Linux/macOS
 source .venv/bin/activate
-# Windows PowerShell: .venv\Scripts\Activate.ps1
+# Windows PowerShell: .venv\\Scripts\\Activate.ps1
 
 python -m pip install --upgrade pip
 pip install -e ".[dev]"
 cp .env.example .env
 ```
 
-The local embedding model may download model weights on first use. This is a local-model setup, not a paid API service. The deterministic mock provider requires no external model credentials.
+The default provider is `LLM_PROVIDER=mock`. It is deterministic and requires no API key, credit card or paid API credits.
 
-## Configuration
+### Optional Gemini provider
 
-Copy `.env.example` to `.env`. Keep `.env` out of version control. The default `LLM_PROVIDER=mock` is intentionally offline. Gemini support is optional and must be explicitly configured with a private `GEMINI_API_KEY` after the provider adapter is implemented.
-
-## Planned architecture
-
-```mermaid
-flowchart TD
-    A[FastAPI request] --> B[Validation and authentication]
-    B --> C[LangGraph typed workflow]
-    C --> D{Intent router}
-    D --> E[MCP tools]
-    D --> F[RAG retrieval]
-    D --> G[RDF knowledge graph]
-    E --> H[Evidence assembly]
-    F --> H
-    G --> H
-    H --> I[Deterministic or optional Gemini response]
-    I --> J[Structured result and metrics]
+```bash
+pip install -e ".[dev,gemini]"
 ```
 
-## Repository layout
+Set `LLM_PROVIDER=gemini` and `GEMINI_API_KEY` in your private local `.env` file. Never commit the key. Gemini is not needed for the test suite.
 
-- `app/agents`: typed LangGraph workflow and nodes.
-- `app/mcp`: MCP server, client and synthetic tools.
-- `app/rag`: ingestion, chunking, embeddings and retrieval.
-- `app/knowledge_graph`: RDF schema, graph and SPARQL.
-- `app/api`: FastAPI routes and authentication examples.
-- `app/evaluation`: golden dataset and retrieval/tool/task metrics.
-- `app/llm`: deterministic mock and optional Gemini adapter.
-- `data/`: synthetic sample documents, policies and tickets.
-- `tests/`: unit, integration, MCP, RAG and workflow tests.
-- `docs/`: architecture, security, implementation and interview guides.
+### Run the API
 
-## Testing
+Set a private `DEMO_BEARER_TOKEN` in `.env`, then:
 
-After implementation, run:
+```bash
+uvicorn app.main:app --reload
+```
+
+- Health: `GET http://127.0.0.1:8000/health`
+- Workflow: `POST http://127.0.0.1:8000/api/v1/workflow`
+- OpenAPI UI: `http://127.0.0.1:8000/docs`
+
+Example:
+
+```bash
+curl -X POST http://127.0.0.1:8000/api/v1/workflow \
+  -H "Authorization: Bearer $DEMO_BEARER_TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '{"query":"What is the remote work policy?"}'
+```
+
+### Run the MCP server/client
+
+```bash
+python -m app.mcp.server
+```
+
+The stdio server is designed to be launched by an MCP client. See [MCP integration](docs/MCP_INTEGRATION.md) for a client example that discovers and invokes a tool.
+
+### Run RAG ingestion/retrieval
+
+```python
+from app.rag.ingest import ingest_paths
+from app.rag.store import ChromaDocumentStore
+
+records = ingest_paths(["data/documents/remote_work.md"])
+store = ChromaDocumentStore()
+store.add_documents(records)
+print(store.search("remote work requirements"))
+```
+
+The first use of Sentence Transformers may download local model weights. This is not a paid API, but it can require internet access initially.
+
+### Run RDF/SPARQL
+
+```python
+from app.knowledge_graph.graph import build_enterprise_graph, employees_by_department
+
+graph = build_enterprise_graph()
+print(employees_by_department(graph, "Engineering"))
+```
+
+## Evaluation and tests
 
 ```bash
 ruff check .
 pytest -ra --cov=app --cov-report=term-missing
+python -c "from app.evaluation.agent import evaluate_agent; from app.evaluation.golden_dataset import GOLDEN_CASES; print(evaluate_agent(GOLDEN_CASES))"
 ```
 
-The CI workflow runs linting and pytest on pushes and pull requests to `main`. Test results will be reported only after an actual run; no passing result is implied by this scaffold.
+Metrics include tool-selection accuracy, evidence-backed task completion, agent failure rate, retrieval precision and recall. Do not infer scores from the presence of tests; execute the commands or inspect the matching GitHub Actions run.
 
-## Security and data handling
+## Architecture
 
-This is an educational reference implementation, not a production identity platform. Authentication examples, demo tokens and synthetic employee records must not be treated as production-ready controls. Use secret environment variables, least privilege, strict input validation and safe tool allowlists. Never commit credentials or real enterprise data.
+```mermaid
+flowchart TD
+    A[FastAPI request] --> B[Validation and bearer auth]
+    B --> C[LangGraph typed state]
+    C --> D{Intent router}
+    D --> E[Allowlisted synthetic tools]
+    E --> F[Evidence context]
+    F --> G[Deterministic mock or optional Gemini]
+    G --> H[Structured response]
+    I[MCP stdio server/client] -. exposes and discovers .-> E
+    J[ChromaDB + local embeddings] -. independent RAG module .-> F
+    K[RDFLib + SPARQL] -. independent graph module .-> F
+```
 
-## OWL and RDF
+See [architecture](docs/ARCHITECTURE.md), [API](docs/API.md), [MCP guide](docs/MCP_INTEGRATION.md), [RAG guide](docs/RAG.md), [knowledge graph](docs/KNOWLEDGE_GRAPH.md), [security](docs/SECURITY.md), [evaluation](docs/EVALUATION.md) and [testing](docs/TESTING.md).
 
-The planned knowledge graph uses RDF triples to represent entities and relationships. OWL builds on RDF/RDFS with richer ontology constructs such as class/property axioms, equivalence, restrictions and logical inference. The implementation guide will distinguish stored RDF triples from any reasoning actually performed.
+## Repository structure
 
-## Documentation
+- `app/agents`: typed LangGraph state, nodes and graph.
+- `app/mcp`: synthetic tool registry, MCP server and client.
+- `app/rag`: extraction, chunking, local embeddings and ChromaDB.
+- `app/knowledge_graph`: RDF graph and SPARQL.
+- `app/api`: FastAPI routes and demo authentication.
+- `app/evaluation`: golden dataset and evaluation metrics.
+- `app/llm`: deterministic mock and optional Gemini adapter.
+- `data/`: synthetic sample data.
+- `tests/`: unit and integration tests.
+- `docs/`: architecture, API, MCP, RAG, security, evaluation and interview guides.
 
-Implementation guides and interview preparation material will be added as the corresponding modules are completed.
+## Security and limitations
+
+This is an educational reference implementation, not a production identity or enterprise integration platform. The demo token is not OAuth 2.0. Do not index real company or personal data. Before production use, add identity-provider token validation, tool scopes, tenant-aware ACL filtering, audit trails, rate limits, TLS, monitoring, secret rotation, OCR if needed, and operational tests.
+
+## Interview preparation
+
+See [INTERVIEW_QA.md](docs/INTERVIEW_QA.md) for design explanations and candid limitations. [EXAMPLE_LOGS.md](docs/EXAMPLE_LOGS.md) labels its output as representative rather than a captured test transcript.
 
 ## License
 
