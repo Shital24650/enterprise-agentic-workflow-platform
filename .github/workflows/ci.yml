@@ -21,6 +21,8 @@ on:
       - "data/**"
       - "pyproject.toml"
       - ".env.example"
+      - "README.md"
+      - "docs/**"
 
 concurrency:
   group: ci-${{ github.ref }}
