@@ -123,7 +123,7 @@ flowchart TD
     K[RDFLib + SPARQL] -. independent graph module .-> F
 ```
 
-See [architecture](docs/ARCHITECTURE.md), [API](docs/API.md), [MCP guide](docs/MCP_INTEGRATION.md), [RAG guide](docs/RAG.md), [knowledge graph](docs/KNOWLEDGE_GRAPH.md), [security](docs/SECURITY.md), [evaluation](docs/EVALUATION.md) and [testing](docs/TESTING.md).
+See [Qualcomm Job ID 3099872 gap analysis](docs/QUALCOMM_ROLE_GAP_ANALYSIS.md), [architecture](docs/ARCHITECTURE.md), [API](docs/API.md), [MCP guide](docs/MCP_INTEGRATION.md), [RAG guide](docs/RAG.md), [knowledge graph](docs/KNOWLEDGE_GRAPH.md), [security](docs/SECURITY.md), [evaluation](docs/EVALUATION.md) and [testing](docs/TESTING.md).
 
 ## Repository structure
 
