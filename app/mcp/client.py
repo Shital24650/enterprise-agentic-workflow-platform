@@ -1,6 +1,7 @@
-"""MCP stdio client that discovers tools before invoking an allowlisted tool."""
+"""MCP stdio client with discovery, argument validation and a hard timeout."""
 from __future__ import annotations
 
+import asyncio
 import sys
 from typing import Any
 
@@ -10,34 +11,56 @@ from mcp.client.stdio import stdio_client
 CLIENT_TOOL_ALLOWLIST = {"search_documents", "get_employee_policy", "search_tickets"}
 
 
-async def discover_tools_and_call(tool_name: str, query: str) -> dict[str, Any]:
-    """Start the local demo MCP server, discover tools, then call one by name.
+async def discover_tools_and_call(
+    tool_name: str,
+    query: str,
+    *,
+    timeout_seconds: float = 15.0,
+) -> dict[str, Any]:
+    """Start the local fixture server, discover tools and invoke a validated tool.
 
-    The subprocess runs this repository's synthetic-data MCP server only.
+    This subprocess serves only the synthetic records in app.mcp.tools. The timeout
+    includes process startup, initialization, discovery and tool execution.
     """
-    if tool_name not in CLIENT_TOOL_ALLOWLIST:
+    if not isinstance(tool_name, str) or tool_name not in CLIENT_TOOL_ALLOWLIST:
         raise ValueError("requested MCP tool is not allowlisted")
-    if not query.strip() or len(query) > 2000:
+    if not isinstance(query, str) or not query.strip() or len(query) > 2000:
         raise ValueError("query must contain 1 to 2000 characters")
+    if not 0.1 <= timeout_seconds <= 60:
+        raise ValueError("timeout_seconds must be between 0.1 and 60")
 
     server = StdioServerParameters(
         command=sys.executable,
         args=["-m", "app.mcp.server"],
         env=None,
     )
-    async with stdio_client(server) as (read_stream, write_stream):
-        async with ClientSession(read_stream, write_stream) as session:
-            await session.initialize()
-            discovered = await session.list_tools()
-            available = {tool.name for tool in discovered.tools}
-            if tool_name not in available:
-                raise RuntimeError(f"MCP server did not expose required tool: {tool_name}")
-            result = await session.call_tool(tool_name, arguments={"query": query})
-            return {
-                "tool": tool_name,
-                "is_error": result.isError,
-                "content": [
-                    item.model_dump() if hasattr(item, "model_dump") else str(item)
-                    for item in result.content
-                ],
-            }
+    try:
+        async with asyncio.timeout(timeout_seconds):
+            async with stdio_client(server) as (read_stream, write_stream):
+                async with ClientSession(read_stream, write_stream) as session:
+                    await session.initialize()
+                    discovered = await session.list_tools()
+                    schemas = {tool.name: tool.inputSchema for tool in discovered.tools}
+                    schema = schemas.get(tool_name)
+                    if schema is None:
+                        raise RuntimeError(
+                            f"MCP server did not expose required tool: {tool_name}"
+                        )
+                    properties = schema.get("properties", {})
+                    required = schema.get("required", [])
+                    if properties.get("query", {}).get("type") != "string" or "query" not in required:
+                        raise RuntimeError("MCP tool query argument schema is not supported")
+                    result = await session.call_tool(
+                        tool_name,
+                        arguments={"query": query.strip()},
+                    )
+                    return {
+                        "tool": tool_name,
+                        "is_error": result.isError,
+                        "content": [
+                            item.model_dump() if hasattr(item, "model_dump") else str(item)
+                            for item in result.content
+                        ],
+                    }
+    except TimeoutError as exc:
+        raise TimeoutError(f"MCP operation exceeded {timeout_seconds:.1f}s timeout") from exc
