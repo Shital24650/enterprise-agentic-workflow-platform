@@ -19,7 +19,11 @@ def evaluate_agent(cases: Sequence[dict[str, str]]) -> dict[str, float | int]:
     completed = 0
     failures = 0
     for index, case in enumerate(cases):
-        result = run_workflow(case["query"], request_id=f"eval-{index:03d}")
+        result = run_workflow(
+            case["query"],
+            request_id=f"eval-{index:03d}",
+            enable_rag=False,
+        )
         correct_tools += result.get("selected_tool") == case["expected_tool"]
         has_expected_source = case["expected_source"] in result.get("sources", [])
         completed += result.get("status") == "completed" and has_expected_source
