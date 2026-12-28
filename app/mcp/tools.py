@@ -98,6 +98,10 @@ def _search(
     limit: int = 5,
 ) -> list[dict[str, str]]:
     """Simple deterministic token-overlap search over synthetic records."""
+    if not isinstance(query, str) or not query.strip() or len(query) > 2000:
+        raise ValueError("query must contain 1 to 2000 characters")
+    if not 1 <= limit <= 10:
+        raise ValueError("limit must be between 1 and 10")
     terms = {term.lower() for term in query.split() if len(term) > 2}
     if not terms:
         return []
