@@ -35,7 +35,9 @@ def make_pipeline(tmp_path) -> RAGPipeline:
     fixtures = {
         "remote_work.md": "Remote work policy allows two days per week with manager approval.",
         "annual_leave.md": "Annual leave policy requires manager approval before leave begins.",
-        "incident_response.md": "Security incident response requires immediate reporting and evidence preservation.",
+        "incident_response.md": (
+            "Security incident response requires immediate reporting and evidence preservation."
+        ),
     }
     for name, text in fixtures.items():
         source = tmp_path / name
