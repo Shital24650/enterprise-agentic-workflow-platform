@@ -60,13 +60,13 @@ To stop the service: `docker compose down`. This preserves the named volume. To 
 
 ## Secrets and environment configuration
 
-Use an untracked local `.env` file for local compose. For hosted environments, inject secrets through the platform's secret manager or deployment environment; do not bake them into Docker build arguments, image layers, source files or logs. Rotate credentials if they are exposed. Use OAuth provider secrets only in the deployment environment and set secure cookies behind HTTPS. Use a distinct strong bearer secret for demo deployments; production authentication requires provider-specific validation and authorization hardening described in [Security](SECURITY.md).
+Use an untracked local `.env` file for local Compose. Compose forwards OAuth client settings, cookie settings, Gemini credentials and embedding configuration to the container. Set `DEMO_BEARER_TOKEN` only when using demo authentication; OAuth mode uses its configured client and state secrets. For hosted environments, inject secrets through the platform's secret manager or deployment environment; do not bake them into Docker build arguments, image layers, source files or logs. Rotate credentials if they are exposed. Use OAuth provider secrets only in the deployment environment and set secure cookies behind HTTPS. Use a distinct strong bearer secret for demo deployments; production authentication requires provider-specific validation and authorization hardening described in [Security](SECURITY.md).
 
 ## Verification and rollback
 
 After deployment, verify `/health` and `/ready`, authenticate a synthetic workflow request, inspect JSON logs for a matching request ID, and run a small load-test smoke profile (for example 20 requests at concurrency 2). Record image digest, commit SHA, runtime configuration (excluding secret values), test run and load-test environment with the deployment record.
 
-For a compose deployment, keep the previously working image available and pin releases by immutable image digest or version tag rather than `latest`. To roll back, restore the previous image reference in the compose deployment configuration, run `docker compose pull agent-api && docker compose up -d --no-deps agent-api`, then repeat health/readiness and authenticated smoke checks. This is an operator procedure; no remote production deployment or automated cloud rollback has been performed by this repository change.
+The local helper `scripts/deploy_compose.sh` records the prior local image ID, builds the new image, starts it with Compose health waiting, and verifies `/health` and `/ready`. If startup or either HTTP check fails, it retags the prior image and attempts to restart it. If no previous image exists, rollback is not possible; a build failure leaves the previous tag untouched. The rollback branch has not been fault-injected or verified in CI. For remote releases, pin images by immutable digest/version and follow the hosting platform's rollback procedure. No remote production deployment or automated cloud rollback has been performed.
 
 ## Current deployment status
 

@@ -72,4 +72,4 @@ export DEMO_BEARER_TOKEN='your-local-secret'
 python -m app.loadtest --requests 200 --concurrency 10 --warmup 5 --output loadtest-results.json
 ```
 
-The report contains measured wall time, throughput, mean/p50/p95/p99/max latency, HTTP status counts and failure rate. Record CPU, memory, OS, Python version, commit SHA and configuration (never secret values) alongside any reported benchmark. Load tests are not run automatically in CI because shared runner capacity makes latency comparisons noisy.
+The report contains measured wall time, throughput, mean/p50/p95/p99/max latency, HTTP status counts and failure rate. Record CPU, memory, OS, Python version, commit SHA and configuration (never secret values) alongside any reported benchmark. CI runs a small 100-request synthetic smoke profile to catch functional failures. Its latency values are runner-specific and must not be used as capacity comparisons; use controlled target hardware for performance benchmarking.

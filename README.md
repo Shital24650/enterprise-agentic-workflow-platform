@@ -161,7 +161,7 @@ export DEMO_BEARER_TOKEN='your-local-secret'
 python -m app.loadtest --requests 200 --concurrency 10 --warmup 5 --output loadtest-results.json
 ```
 
-The script reports observed throughput, mean/p50/p95/p99/max latency and HTTP failure rate. No benchmark values are published until a workload has actually been run and its host/runtime configuration recorded.
+The script reports observed throughput, mean/p50/p95/p99/max latency and HTTP failure rate. A measured CI runner smoke profile is recorded in [Operations](docs/OPERATIONS.md); it is not a production capacity benchmark.
 
 ## Container deployment
 
