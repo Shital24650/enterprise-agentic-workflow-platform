@@ -86,7 +86,7 @@ def retrieve_rag(state: WorkflowState) -> dict[str, object]:
         ]
         if not relevant:
             return {"status": "rag_empty", "rag_documents": [], "steps": next_step}
-        context = "\\n".join(
+        context = "\n".join(
             f"[{item['id']} | {item.get('source', 'indexed document')}] {item['text']}"
             for item in relevant
         )
@@ -133,7 +133,7 @@ def invoke_tool(state: WorkflowState) -> dict[str, object]:
         }
     try:
         records = tool(state["query"])
-        context = "\\n".join(
+        context = "\n".join(
             f"[{record['id']}] "
             f"{record.get('title', record.get('name', 'Record'))}: {record['text']}"
             for record in records
