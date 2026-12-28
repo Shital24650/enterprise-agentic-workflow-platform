@@ -11,6 +11,12 @@ from app.main import app
 client = TestClient(app)
 
 
+@pytest.fixture(autouse=True)
+def clear_test_client_cookies():
+    """Prevent one test's OAuth cookie from authenticating a later test."""
+    client.cookies.clear()
+
+
 def configured_settings():
     settings = get_settings().model_copy(
         update={
