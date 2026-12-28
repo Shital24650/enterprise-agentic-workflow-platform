@@ -121,8 +121,8 @@ print(employees_by_department(graph, "Engineering"))
 
 ## Verified CI results
 
-**Verified GitHub Actions run:** [Run #52248088385 — all jobs passed](https://github.com/Shital24650/enterprise-agentic-workflow-platform/actions/runs/52248088385)  
-**Tested commit:** `6eb17726e290911faf0373935f3d58f7cd569c3e`  
+**Verified GitHub Actions run:** [Run #52248777031 — all jobs passed](https://github.com/Shital24650/enterprise-agentic-workflow-platform/actions/runs/52248777031)  
+**Tested commit:** `d86b8dc106f16bf243d3011a172a6ba18750cfc2`  
 **Workflow conclusion:** success; Python 3.11/3.14 test jobs, smoke and duration-based load profiles, Compose validation, Docker build, ephemeral Compose health/readiness and authenticated MCP workflow smoke, and mocked rollback control-flow test all passed.
 
 | Python | Ruff | Tests | Skipped | Line coverage |
@@ -132,9 +132,9 @@ print(employees_by_department(graph, "Engineering"))
 
 Python 3.14 reported one third-party ChromaDB deprecation warning. JUnit and coverage reports were uploaded for both versions. The 20-case synthetic agent evaluation reported tool-selection accuracy 1.00, task-completion rate 1.00 and failure rate 0.00. The three-query deterministic Chroma fixture reported precision 1.00 and recall 1.00. These are fixture regression scores, not production model-quality claims.
 
-The CI load-test ran two profiles on a GitHub-hosted Linux x86_64 runner (Python 3.11.18, 4 reported CPUs). The 100-request smoke profile at concurrency 10 observed 4.784 requests/second, 2,051.856 ms mean latency, 2,594.062 ms p95 and zero failures. The 10-second duration profile at concurrency 5 completed 56 requests at 5.360 requests/second, 921.237 ms mean latency, 1,230.783 ms p95 and zero failures/timeouts. These results expose the overhead of starting a local MCP stdio subprocess per tool request; they are runner-specific measurements, not capacity claims. Full results are recorded in [Operations](docs/OPERATIONS.md).
+The CI load-test ran two profiles on a GitHub-hosted Linux x86_64 runner (Python 3.11.18, 4 reported CPUs). The 100-request smoke profile at concurrency 10 observed 5.765 requests/second, 1,706.747 ms mean latency, 2,155.540 ms p95 and zero failures. The 10-second duration profile at concurrency 5 completed 63 requests at 5.941 requests/second, 825.499 ms mean latency, 1,002.488 ms p95 and zero failures/timeouts. These results expose the overhead of starting a local MCP stdio subprocess per tool request; they are runner-specific measurements, not capacity claims. Full results are recorded in [Operations](docs/OPERATIONS.md).
 
-Artifacts: [Python 3.11 JUnit/coverage](https://github.com/Shital24650/enterprise-agentic-workflow-platform/actions/runs/52248088385/artifacts/18031501039), [Python 3.14 JUnit/coverage](https://github.com/Shital24650/enterprise-agentic-workflow-platform/actions/runs/52248088385/artifacts/18030353685), [smoke and stress load-test JSON](https://github.com/Shital24650/enterprise-agentic-workflow-platform/actions/runs/52248088385/artifacts/18030767620).
+Artifacts: [Python 3.11 JUnit/coverage](https://github.com/Shital24650/enterprise-agentic-workflow-platform/actions/runs/52248777031/artifacts/18030933058), [Python 3.14 JUnit/coverage](https://github.com/Shital24650/enterprise-agentic-workflow-platform/actions/runs/52248777031/artifacts/18030632620), [smoke and stress load-test JSON](https://github.com/Shital24650/enterprise-agentic-workflow-platform/actions/runs/52248777031/artifacts/18030787188).
 
 The CI job creates its demo bearer token at runtime; no fixed credential is stored in source or artifacts. The container job verifies an ephemeral Compose deployment and synthetic MCP workflow request, not a hosted or persistent deployment. CI does not contact a real OAuth provider or enterprise API.
 
