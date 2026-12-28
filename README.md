@@ -121,22 +121,22 @@ print(employees_by_department(graph, "Engineering"))
 
 ## Verified CI results
 
-**Verified GitHub Actions run:** [Run #180 — CI](https://github.com/Shital24650/enterprise-agentic-workflow-platform/actions/runs/52243712917)  
-**Tested commit:** `33d11f1bdb0f4168e77dcf20647bd36c791687ba`  
-**Workflow conclusion:** success; both Python test jobs, synthetic load test, Compose validation and container image build completed successfully.
+**Verified GitHub Actions run:** [Run #52248088385 — all jobs passed](https://github.com/Shital24650/enterprise-agentic-workflow-platform/actions/runs/52248088385)  
+**Tested commit:** `6eb17726e290911faf0373935f3d58f7cd569c3e`  
+**Workflow conclusion:** success; Python 3.11/3.14 test jobs, smoke and duration-based load profiles, Compose validation, Docker build, ephemeral Compose health/readiness and authenticated MCP workflow smoke, and mocked rollback control-flow test all passed.
 
 | Python | Ruff | Tests | Skipped | Line coverage |
 |---|---:|---:|---:|---:|
-| 3.11.18 | Passed | 69 passed | 0 | 85% |
-| 3.14.11 | Passed | 69 passed | 0 | 84% |
+| 3.11.18 | Passed | 85 passed | 0 | 83% |
+| 3.14.11 | Passed | 85 passed | 0 | 83% |
 
-Python 3.14 reported one warning. JUnit and coverage reports were uploaded for both versions. The 20-case agent golden set and three-query deterministic RAG regression remain synthetic fixture evaluations, not production model-quality results.
+Python 3.14 reported one third-party ChromaDB deprecation warning. JUnit and coverage reports were uploaded for both versions. The 20-case synthetic agent evaluation reported tool-selection accuracy 1.00, task-completion rate 1.00 and failure rate 0.00. The three-query deterministic Chroma fixture reported precision 1.00 and recall 1.00. These are fixture regression scores, not production model-quality claims.
 
-The CI load-test job used the deterministic mock workflow, four fixed synthetic queries, 5 warm-up requests, then 100 measured requests at concurrency 10. It observed 172.871 requests/second, 56.603 ms mean latency, 74.666 ms p95 latency and zero failures on the GitHub-hosted runner. Full percentiles and environment details are recorded in [Operations](docs/OPERATIONS.md). This is a runner smoke measurement, not a production capacity claim.
+The CI load-test ran two profiles on a GitHub-hosted Linux x86_64 runner (Python 3.11.18, 4 reported CPUs). The 100-request smoke profile at concurrency 10 observed 4.784 requests/second, 2,051.856 ms mean latency, 2,594.062 ms p95 and zero failures. The 10-second duration profile at concurrency 5 completed 56 requests at 5.360 requests/second, 921.237 ms mean latency, 1,230.783 ms p95 and zero failures/timeouts. These results expose the overhead of starting a local MCP stdio subprocess per tool request; they are runner-specific measurements, not capacity claims. Full results are recorded in [Operations](docs/OPERATIONS.md).
 
-Artifacts: [Python 3.11 tests](https://github.com/Shital24650/enterprise-agentic-workflow-platform/actions/runs/52243712917/artifacts/18028198245), [Python 3.14 tests](https://github.com/Shital24650/enterprise-agentic-workflow-platform/actions/runs/52243712917/artifacts/18027524472), [synthetic load-test JSON](https://github.com/Shital24650/enterprise-agentic-workflow-platform/actions/runs/52243712917/artifacts/18029486803).
+Artifacts: [Python 3.11 JUnit/coverage](${runUrl}/artifacts/18031501039), [Python 3.14 JUnit/coverage](${runUrl}/artifacts/18030353685), [smoke and stress load-test JSON](${runUrl}/artifacts/18030767620).
 
-The load-test job generates its demo bearer token at runtime; no fixed credential is stored in the workflow. These results apply to the exact tested commit linked above. CI does not contact a real OAuth provider or enterprise API, and the Docker job builds an image without deploying it.
+The CI job creates its demo bearer token at runtime; no fixed credential is stored in source or artifacts. The container job verifies an ephemeral Compose deployment and synthetic MCP workflow request, not a hosted or persistent deployment. CI does not contact a real OAuth provider or enterprise API.
 
 ## Tests and evaluation
 
