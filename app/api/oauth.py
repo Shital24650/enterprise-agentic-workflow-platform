@@ -135,8 +135,15 @@ async def _exchange_code(code: str, verifier: str, settings: Settings) -> dict[s
                 raise HTTPException(status_code=502, detail="OAuth token response is invalid")
             access_token = token_payload.get("access_token")
             token_type = str(token_payload.get("token_type", "")).lower()
-            if not isinstance(access_token, str) or not access_token or token_type != "bearer":
-                raise HTTPException(status_code=502, detail="OAuth provider returned an invalid token")
+            if (
+                not isinstance(access_token, str)
+                or not access_token
+                or token_type != "bearer"
+            ):
+                raise HTTPException(
+                    status_code=502,
+                    detail="OAuth provider returned an invalid token",
+                )
             user_response = await client.get(
                 userinfo_url,
                 headers={"Authorization": f"Bearer {access_token}"},
@@ -153,9 +160,13 @@ async def _exchange_code(code: str, verifier: str, settings: Settings) -> dict[s
     except httpx.TimeoutException as exc:
         raise HTTPException(status_code=504, detail="OAuth provider timed out") from exc
     except httpx.HTTPError as exc:
-        raise HTTPException(status_code=502, detail="OAuth provider request failed") from exc
+        raise HTTPException(
+            status_code=502, detail="OAuth provider request failed"
+        ) from exc
     except (TypeError, ValueError) as exc:
-        raise HTTPException(status_code=502, detail="OAuth provider response was malformed") from exc
+        raise HTTPException(
+            status_code=502, detail="OAuth provider response was malformed"
+        ) from exc
 
 
 @router.get("/callback")
@@ -200,7 +211,10 @@ async def fetch_oauth_principal(access_token: str, settings: Settings) -> dict[s
                 headers={"Authorization": f"Bearer {access_token}"},
             )
             if result.status_code == 401:
-                raise HTTPException(status_code=401, detail="OAuth access token is invalid or expired")
+                raise HTTPException(
+                    status_code=401,
+                    detail="OAuth access token is invalid or expired",
+                )
             result.raise_for_status()
             claims = result.json()
             subject = claims.get("sub") if isinstance(claims, dict) else None
@@ -210,9 +224,13 @@ async def fetch_oauth_principal(access_token: str, settings: Settings) -> dict[s
     except httpx.TimeoutException as exc:
         raise HTTPException(status_code=504, detail="OAuth provider timed out") from exc
     except httpx.HTTPError as exc:
-        raise HTTPException(status_code=502, detail="OAuth identity verification failed") from exc
+        raise HTTPException(
+            status_code=502, detail="OAuth identity verification failed"
+        ) from exc
     except (TypeError, ValueError) as exc:
-        raise HTTPException(status_code=502, detail="OAuth userinfo response was malformed") from exc
+        raise HTTPException(
+            status_code=502, detail="OAuth userinfo response was malformed"
+        ) from exc
 
 
 @router.get("/session")
