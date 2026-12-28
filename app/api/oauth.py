@@ -115,7 +115,6 @@ async def _exchange_code(code: str, verifier: str, settings: Settings) -> dict[s
         "grant_type": "authorization_code",
         "code": code,
         "redirect_uri": redirect_uri,
-        "client_id": client_id,
         "code_verifier": verifier,
     }
     auth = None
@@ -123,6 +122,10 @@ async def _exchange_code(code: str, verifier: str, settings: Settings) -> dict[s
         secret = settings.oauth_client_secret.get_secret_value()
         if secret:
             auth = (client_id, secret)
+        else:
+            data["client_id"] = client_id
+    else:
+        data["client_id"] = client_id
     try:
         async with httpx.AsyncClient(timeout=settings.oauth_timeout_seconds) as client:
             token_response = await client.post(token_url, data=data, auth=auth)
