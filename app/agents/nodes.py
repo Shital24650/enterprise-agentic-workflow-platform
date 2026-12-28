@@ -65,7 +65,9 @@ def classify_intent(state: WorkflowState) -> dict[str, object]:
 def route_after_classification(state: WorkflowState) -> str:
     if state["status"] == "failed":
         return "end"
-    return "tool" if state["intent"] == "ticket_search" else "rag"
+    if state["intent"] == "ticket_search" or not state.get("rag_enabled", True):
+        return "tool"
+    return "rag"
 
 
 def retrieve_rag(state: WorkflowState) -> dict[str, object]:
