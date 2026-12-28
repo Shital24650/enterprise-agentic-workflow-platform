@@ -33,7 +33,7 @@ LABEL_VALUES = {
         "local_fallback", "oauth", "unit", "other",
     },
     "operation": {
-        "workflow.execute", "validate", "classify", "retrieve_rag", "invoke_tool", "answer",
+        "workflow.execute", "validate", "classify", "retrieve_rag", "retrieve_ontology", "invoke_tool", "answer",
         "retrieve", "client.discover_and_call", "workflow.tool.invoke", "tool.invoke",
         "failure_case", "execute", "authorize", "token.exchange", "callback",
         "userinfo.verify", "session", "logout", "server.search_documents",
