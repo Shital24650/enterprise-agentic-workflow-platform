@@ -36,3 +36,9 @@ class Settings(BaseSettings):
     otel_enabled: bool = False
     otel_otlp_endpoint: str | None = None
     otel_service_name: str = "enterprise-agentic-workflow"
+
+
+@lru_cache
+def get_settings() -> Settings:
+    """Return cached application settings."""
+    return Settings()
