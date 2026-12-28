@@ -20,7 +20,7 @@ The listing describes an early-career engineer who implements LangGraph workflow
 | Embedding model comparisons | Local Sentence Transformer integration point and deterministic token-hash test vectors | Gap: no comparison of multiple production embedding models or reviewed benchmark |
 | OWL/RDF ontology work | RDF employee/department/policy triples and SPARQL helpers | Partial: OWL is documented; no OWL ontology/reasoner, and RDF graph is not queried from the main agent graph |
 | Golden datasets and evaluation | 20 synthetic tool cases, tool-selection/completion/failure metrics, 3 labeled Chroma retrieval cases with precision/recall | Good regression foundation; small synthetic data, no domain-expert review |
-| CI and regression testing | GitHub Actions runs Ruff and pytest, prints evaluation metrics and uploads JUnit/coverage artifacts | Strong when the latest run is green; use the linked run and its artifact for exact results |
+| CI and regression testing | GitHub Actions [run #166](https://github.com/Shital24650/enterprise-agentic-workflow-platform/actions/runs/52237628048): Ruff passed; 60/60 tests passed on Python 3.11.18 and 3.14.11; 87% coverage on both | Strong project evidence; the 20-case and 3-query evaluation scores are synthetic fixture metrics, not production quality |
 | Workflow decision documentation | Knowledge placement guide explains ontology vs RAG vs prompt | Useful design evidence; not validated in a real discovery session |
 | OAuth (preferred) | Authorization Code client with PKCE S256, signed state, code exchange, HttpOnly cookie and userinfo checks | Partial: minimal OAuth client, no real provider, refresh/revocation, JWT validation or scopes |
 | Workflow orchestration (preferred) | LangGraph execution and bounded transitions | Partial: no Temporal/Airflow |
@@ -50,3 +50,8 @@ The listing describes an early-career engineer who implements LangGraph workflow
 ## Overall assessment
 
 This is now a credible, testable portfolio demonstration of the role's core implementation patterns. It is not a production enterprise platform. It does not prove real enterprise integration, provider-backed OAuth deployment, model comparison, domain-expert validation, Temporal/Airflow experience or accepted external open-source contributions. Present it as a deterministic reference implementation and be ready to explain these boundaries.
+
+
+## Verified project test evidence
+
+GitHub Actions [run #166](https://github.com/Shital24650/enterprise-agentic-workflow-platform/actions/runs/52237628048) completed successfully on Python 3.11.18 and 3.14.11. Each matrix job passed Ruff and all 60 pytest cases with zero failures and zero skipped tests; line coverage was 87% in both jobs. The 20-case synthetic agent evaluation reported tool selection 1.00, task completion 1.00 and failure 0.00. The three-query deterministic Chroma fixture reported precision and recall of 1.00. These are controlled test-fixture metrics, not production model-quality measurements.

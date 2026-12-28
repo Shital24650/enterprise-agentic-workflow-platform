@@ -26,3 +26,16 @@ python -c "from app.evaluation.agent import evaluate_agent; from app.evaluation.
 ```
 
 The evaluation uses fictional fixtures and deterministic routing. The 20-case dataset is small and is not statistically representative of enterprise traffic. Review false positives, false negatives, source attribution and relevance threshold behavior before extending it.
+
+
+## Latest measured CI baseline
+
+GitHub Actions [run #166](https://github.com/Shital24650/enterprise-agentic-workflow-platform/actions/runs/52237628048) completed successfully on Python 3.11.18 and 3.14.11:
+
+- 60 tests passed on each interpreter; zero failures and zero skipped.
+- Ruff passed on both interpreters.
+- Line coverage: 87% on both (86.88% on Python 3.11; 86.55% on Python 3.14).
+- 20-case tool evaluation: tool selection 1.00, task completion 1.00, agent failure 0.00.
+- Three-query deterministic Chroma retrieval evaluation: precision 1.00 and recall 1.00.
+
+Python 3.14 reported one third-party ChromaDB telemetry deprecation warning; Python 3.11 reported no pytest warnings. These scores are synthetic fixture regression results, not a production retrieval or generative-model benchmark.
