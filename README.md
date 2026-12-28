@@ -13,7 +13,7 @@ A deterministic-first Python 3.11+ reference application demonstrating a LangGra
 | MCP | stdio server, three tools, client discovery, schema/allowlist checks, timeout and error tests | Synthetic data only; graph fallback uses shared local tool functions directly |
 | Authentication | Demo bearer mode fails closed without configured secret; OAuth Authorization Code + PKCE S256 client | OAuth provider must be configured; no auth server, refresh/revocation or fine-grained scopes |
 | API | FastAPI liveness, readiness, metrics and authenticated workflow endpoints; OAuth routes | Local app; no hosted deployment |
-| Observability | JSON request logs, request/trace IDs, LangGraph node/workflow spans, RAG and MCP spans, process-local counters and latency aggregates | In-process metrics; no OTLP exporter or shared multi-worker backend |
+| Observability | JSON request logs, request/trace IDs, parent-linked LangGraph node/workflow, RAG and MCP spans, process-local counters and latency aggregates | In-process metrics; no OTLP exporter or shared multi-worker backend |
 | Load testing | Fixed synthetic workload with warm-up, concurrency control, latency percentiles, throughput and failure-rate output | CI runner smoke measurements are recorded in Operations; not production capacity data |
 | Deployment | Non-root Docker image, Compose health checks and local deploy/rollback helper | Local container path; no hosted deployment verified |
 | Evaluation | 20-case tool golden dataset; tool selection, completion and failure metrics; 3-case Chroma precision/recall regression | Small synthetic fixtures, not a production benchmark |
@@ -119,9 +119,9 @@ print(employees_by_department(graph, "Engineering"))
 
 ## Verified CI results
 
-**Verified GitHub Actions run:** [Run #176 — CI](https://github.com/Shital24650/enterprise-agentic-workflow-platform/actions/runs/52242140084)  
-**Tested commit:** `95dc7f411f97c190d5e34b2757e2804efa32379c`  
-**Workflow conclusion:** success; both Python test jobs, synthetic load test and container image build completed successfully.
+**Verified GitHub Actions run:** [Run #179 — CI](https://github.com/Shital24650/enterprise-agentic-workflow-platform/actions/runs/52243264613)  
+**Tested commit:** `9f23eb1cbe76ced4838f10f24630ba401573143d`  
+**Workflow conclusion:** success; both Python test jobs, synthetic load test, Compose validation and container image build completed successfully.
 
 | Python | Ruff | Tests | Skipped | Line coverage |
 |---|---:|---:|---:|---:|
@@ -130,12 +130,12 @@ print(employees_by_department(graph, "Engineering"))
 
 Python 3.14 reported one warning. JUnit and coverage reports were uploaded for both versions. The 20-case agent golden set and three-query deterministic RAG regression remain synthetic fixture evaluations, not production model-quality results.
 
-The CI load-test job used the deterministic mock workflow, four fixed synthetic queries, 5 warm-up requests, then 100 measured requests at concurrency 10. It observed 238.592 requests/second, 40.965 ms mean latency, 51.621 ms p95 latency and zero failures on the GitHub-hosted runner. Full percentiles and environment details are recorded in [Operations](docs/OPERATIONS.md). This is a runner smoke measurement, not a production capacity claim.
+The CI load-test job used the deterministic mock workflow, four fixed synthetic queries, 5 warm-up requests, then 100 measured requests at concurrency 10. It observed 236.197 requests/second, 41.483 ms mean latency, 53.126 ms p95 latency and zero failures on the GitHub-hosted runner. Full percentiles and environment details are recorded in [Operations](docs/OPERATIONS.md). This is a runner smoke measurement, not a production capacity claim.
 
-Artifacts: [Python 3.11 tests](https://github.com/Shital24650/enterprise-agentic-workflow-platform/actions/runs/52242140084/artifacts/18028966105), [Python 3.14 tests](https://github.com/Shital24650/enterprise-agentic-workflow-platform/actions/runs/52242140084/artifacts/18027892919), [synthetic load-test JSON](https://github.com/Shital24650/enterprise-agentic-workflow-platform/actions/runs/52242140084/artifacts/18027064355).
+Artifacts: [Python 3.11 tests](https://github.com/Shital24650/enterprise-agentic-workflow-platform/actions/runs/52243264613/artifacts/18028278133), [Python 3.14 tests](https://github.com/Shital24650/enterprise-agentic-workflow-platform/actions/runs/52243264613/artifacts/18028967164), [synthetic load-test JSON](https://github.com/Shital24650/enterprise-agentic-workflow-platform/actions/runs/52243264613/artifacts/18029665467).
 
-These results apply to the exact tested commit linked above. CI does not contact a real OAuth provider or enterprise API, and the Docker job builds an image without deploying it.
- 
+The load-test job generates its demo bearer token at runtime; no fixed credential is stored in the workflow. These results apply to the exact tested commit linked above. CI does not contact a real OAuth provider or enterprise API, and the Docker job builds an image without deploying it.
+
 ## Tests and evaluation
 
 ```bash
