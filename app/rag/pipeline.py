@@ -1,8 +1,8 @@
 """High-level RAG ingestion and retrieval pipeline."""
 from __future__ import annotations
 
+from collections.abc import Iterable
 from pathlib import Path
-from typing import Iterable
 
 from app.rag.ingest import ingest_paths
 from app.rag.store import ChromaDocumentStore
