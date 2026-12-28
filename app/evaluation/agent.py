@@ -21,7 +21,8 @@ def evaluate_agent(cases: Sequence[dict[str, str]]) -> dict[str, float | int]:
     for index, case in enumerate(cases):
         result = run_workflow(case["query"], request_id=f"eval-{index:03d}")
         correct_tools += result.get("selected_tool") == case["expected_tool"]
-        completed += result.get("status") == "completed" and case["expected_source"] in result.get("sources", [])
+        has_expected_source = case["expected_source"] in result.get("sources", [])
+        completed += result.get("status") == "completed" and has_expected_source
         failures += result.get("status") in {"failed", "tool_error", "invalid"}
     total = len(cases)
     return {
