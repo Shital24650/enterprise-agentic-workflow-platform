@@ -33,7 +33,8 @@ LABEL_VALUES = {
         "local_fallback", "oauth", "unit", "other",
     },
     "operation": {
-        "workflow.execute", "validate", "classify", "retrieve_rag", "retrieve_ontology", "invoke_tool", "answer",
+        "workflow.execute", "validate", "classify", "retrieve_rag", "retrieve_ontology",
+        "invoke_tool", "answer",
         "retrieve", "client.discover_and_call", "workflow.tool.invoke", "tool.invoke",
         "failure_case", "execute", "authorize", "token.exchange", "callback",
         "userinfo.verify", "session", "logout", "server.search_documents",
@@ -216,6 +217,7 @@ def trace_span(component: str, operation: str) -> Iterator[None]:
             otel_span = otel_context.__enter__()
             otel_span.set_attribute("component", component)
             otel_span.set_attribute("request.id", request_id_var.get())
+            otel_span.set_attribute("request.trace_id", trace_id_var.get())
         yield
     except BaseException as exc:
         outcome = "error"
