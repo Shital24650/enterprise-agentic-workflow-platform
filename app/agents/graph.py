@@ -20,7 +20,7 @@ from app.agents.nodes import (
     validate_request,
 )
 from app.agents.state import WorkflowState
-from app.observability import trace_span
+from app.observability import request_id_var, trace_span
 
 
 def _traced_node(name: str, node: Callable[[WorkflowState], dict[str, object]]):
@@ -97,5 +97,9 @@ def run_workflow(
         "rag_enabled": enable_rag,
         "mcp_enabled": enable_mcp,
     }
-    with trace_span("langgraph", "workflow.execute"):
-        return workflow.invoke(initial, config={"recursion_limit": max(10, max_steps * 2)})
+    request_token = request_id_var.set(initial["request_id"])
+    try:
+        with trace_span("langgraph", "workflow.execute"):
+            return workflow.invoke(initial, config={"recursion_limit": max(10, max_steps * 2)})
+    finally:
+        request_id_var.reset(request_token)
