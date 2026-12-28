@@ -1,7 +1,9 @@
-"""MCP stdio client with discovery, argument validation and a hard timeout."""
+"""MCP stdio client with discovery, output validation and a hard timeout."""
 from __future__ import annotations
 
 import asyncio
+import json
+import os
 import sys
 from typing import Any
 
@@ -13,6 +15,45 @@ from app.observability import request_id_var, span_id_var, trace_id_var, trace_s
 CLIENT_TOOL_ALLOWLIST = {"search_documents", "get_employee_policy", "search_tickets"}
 
 
+def _validated_records(result: Any) -> list[dict[str, Any]]:
+    """Extract and validate structured records from an MCP tool result."""
+    if getattr(result, "isError", False):
+        raise RuntimeError("MCP server reported a tool execution error")
+
+    structured = getattr(result, "structuredContent", None)
+    candidates: Any = structured
+    if isinstance(candidates, dict):
+        candidates = candidates.get("records", candidates.get("result", candidates))
+    if not isinstance(candidates, list):
+        candidates = None
+
+    if candidates is None:
+        for item in getattr(result, "content", []):
+            raw = getattr(item, "text", None)
+            if not isinstance(raw, str):
+                continue
+            try:
+                decoded = json.loads(raw)
+            except (TypeError, ValueError):
+                continue
+            if isinstance(decoded, dict):
+                decoded = decoded.get("records", decoded.get("result"))
+            if isinstance(decoded, list):
+                candidates = decoded
+                break
+
+    if not isinstance(candidates, list):
+        raise ValueError("MCP tool returned no valid structured record list")
+    records: list[dict[str, Any]] = []
+    for item in candidates:
+        if not isinstance(item, dict):
+            raise ValueError("MCP tool returned a malformed record")
+        if not isinstance(item.get("id"), str) or not isinstance(item.get("text"), str):
+            raise ValueError("MCP tool record must contain string id and text fields")
+        records.append(item)
+    return records
+
+
 async def discover_tools_and_call(
     tool_name: str,
     query: str,
@@ -21,8 +62,8 @@ async def discover_tools_and_call(
 ) -> dict[str, Any]:
     """Start the local fixture server, discover tools and invoke a validated tool.
 
-    This subprocess serves only the synthetic records in app.mcp.tools. The timeout
-    includes process startup, initialization, discovery and tool execution.
+    The timeout includes process startup, initialization, discovery and invocation.
+    Only synthetic fixture data is exposed by this local stdio server.
     """
     if not isinstance(tool_name, str) or tool_name not in CLIENT_TOOL_ALLOWLIST:
         raise ValueError("requested MCP tool is not allowlisted")
@@ -57,16 +98,20 @@ async def discover_tools_and_call(
                             )
                         properties = schema.get("properties", {})
                         required = schema.get("required", [])
-                        query_is_string = properties.get("query", {}).get("type") == "string"
-                        if not query_is_string or "query" not in required:
+                        if (
+                            properties.get("query", {}).get("type") != "string"
+                            or "query" not in required
+                        ):
                             raise RuntimeError("MCP tool query argument schema is not supported")
                         result = await session.call_tool(
                             tool_name,
                             arguments={"query": query.strip()},
                         )
+                        records = _validated_records(result)
                         return {
                             "tool": tool_name,
-                            "is_error": result.isError,
+                            "is_error": False,
+                            "records": records,
                             "content": [
                                 item.model_dump() if hasattr(item, "model_dump") else str(item)
                                 for item in result.content
