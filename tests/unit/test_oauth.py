@@ -5,7 +5,6 @@ import hashlib
 from urllib.parse import parse_qs, urlparse
 
 import httpx
-
 import pytest
 from fastapi import HTTPException
 from fastapi.testclient import TestClient
