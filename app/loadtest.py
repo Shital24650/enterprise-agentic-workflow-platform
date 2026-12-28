@@ -48,7 +48,7 @@ def request_once(base_url: str, token: str, query: str, timeout: float) -> tuple
     except urllib.error.HTTPError as exc:
         status = exc.code
         error_type = "http"
-    except (TimeoutError, socket.timeout):
+    except TimeoutError:
         error_type = "timeout"
     except urllib.error.URLError as exc:
         error_type = "timeout" if isinstance(exc.reason, socket.timeout) else "transport"
