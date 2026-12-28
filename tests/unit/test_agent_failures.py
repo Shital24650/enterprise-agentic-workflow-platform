@@ -24,3 +24,11 @@ def test_execution_limit_stops_before_tool_invocation() -> None:
     result = run_workflow("remote work policy", max_steps=1)
     assert result["status"] == "failed"
     assert "execution step limit reached" in result["errors"]
+
+
+
+def test_rag_execution_limit_terminates_without_tool_fallback() -> None:
+    result = run_workflow("remote work policy", max_steps=2)
+    assert result["status"] == "failed"
+    assert result["selected_tool"] == "retrieve_employee_policy"
+    assert "execution step limit reached" in result["errors"]
