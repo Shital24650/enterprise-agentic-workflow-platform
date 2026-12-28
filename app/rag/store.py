@@ -5,7 +5,6 @@ from collections.abc import Sequence
 from pathlib import Path
 
 import chromadb
-from sentence_transformers import SentenceTransformer
 
 from app.config import get_settings
 
@@ -14,6 +13,12 @@ class LocalEmbeddingFunction:
     """Generate vectors locally; no hosted embedding API or paid key is used."""
 
     def __init__(self, model_name: str = "sentence-transformers/all-MiniLM-L6-v2") -> None:
+        try:
+            from sentence_transformers import SentenceTransformer
+        except ImportError as exc:
+            raise RuntimeError(
+                'Install local embedding support with: pip install -e ".[embeddings]"'
+            ) from exc
         self.model = SentenceTransformer(model_name)
 
     def encode(self, texts: Sequence[str]) -> list[list[float]]:
