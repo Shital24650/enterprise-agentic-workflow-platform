@@ -15,3 +15,6 @@ class WorkflowState(TypedDict):
     steps: int
     errors: list[str]
     sources: NotRequired[list[str]]
+    attempts: NotRequired[int]
+    max_steps: NotRequired[int]
+    result: NotRequired[dict[str, object]]
