@@ -1,7 +1,7 @@
 """Synthetic enterprise RDF graph and SPARQL query helpers."""
 from __future__ import annotations
 
-from rdflib import Graph, Literal, Namespace, RDF
+from rdflib import RDF, Graph, Literal, Namespace
 from rdflib.namespace import FOAF, RDFS, XSD
 
 EX = Namespace("https://example.org/enterprise/")
