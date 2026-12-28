@@ -41,7 +41,7 @@ def build_workflow():
     graph.add_conditional_edges(
         "retrieve_rag",
         route_after_rag,
-        {"answer": "answer", "tool": "invoke_tool"},
+        {"answer": "answer", "tool": "invoke_tool", "end": END},
     )
     graph.add_conditional_edges(
         "invoke_tool",
