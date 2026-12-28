@@ -1,12 +1,10 @@
 """OAuth Authorization Code + PKCE tests using a mocked provider exchange."""
-from types import SimpleNamespace
-
 import pytest
 from fastapi.testclient import TestClient
 from pydantic import SecretStr
 
 from app.api import oauth
-from app.api.oauth import ACCESS_COOKIE, STATE_COOKIE, _read_state_cookie, _state_cookie
+from app.api.oauth import ACCESS_COOKIE, STATE_COOKIE, _read_state_cookie
 from app.config import get_settings
 from app.main import app
 
