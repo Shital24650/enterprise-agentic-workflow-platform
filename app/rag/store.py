@@ -1,4 +1,4 @@
-"""ChromaDB vector store with local Sentence Transformer embeddings."""
+"""ChromaDB vector store with lazy local Sentence Transformer embeddings."""
 from __future__ import annotations
 
 from collections.abc import Sequence
@@ -22,7 +22,7 @@ class LocalEmbeddingFunction:
 
 
 class ChromaDocumentStore:
-    """Small persistent Chroma wrapper with injectable embeddings for tests."""
+    """Persistent Chroma wrapper; model weights load only when vectors are needed."""
 
     def __init__(
         self,
@@ -31,21 +31,31 @@ class ChromaDocumentStore:
         embedding_function: object | None = None,
     ) -> None:
         settings = get_settings()
-        resolved_dir = persist_dir or settings.chroma_persist_dir
-        self.client = chromadb.PersistentClient(path=str(resolved_dir))
+        self.client = chromadb.PersistentClient(path=str(persist_dir or settings.chroma_persist_dir))
         self.collection = self.client.get_or_create_collection(
             name=collection_name, metadata={"hnsw:space": "cosine"}
         )
-        self.embedding_function = embedding_function or LocalEmbeddingFunction(
-            settings.embedding_model
-        )
+        self._embedding_function = embedding_function
+        self._embedding_model_name = settings.embedding_model
+
+    @property
+    def count(self) -> int:
+        """Return indexed record count without loading the embedding model."""
+        return self.collection.count()
+
+    @property
+    def embedding_function(self):
+        """Load the local model only on the first embedding operation."""
+        if self._embedding_function is None:
+            self._embedding_function = LocalEmbeddingFunction(self._embedding_model_name)
+        return self._embedding_function
 
     def add_documents(self, records: Sequence[dict[str, str]]) -> int:
         if not records:
             return 0
         ids = [record["id"] for record in records]
         texts = [record["text"] for record in records]
-        vectors = self.embedding_function.encode(texts)  # type: ignore[attr-defined]
+        vectors = self.embedding_function.encode(texts)
         self.collection.upsert(
             ids=ids,
             documents=texts,
@@ -59,10 +69,12 @@ class ChromaDocumentStore:
             raise ValueError("query must not be empty")
         if not 1 <= top_k <= 20:
             raise ValueError("top_k must be between 1 and 20")
-        vector = self.embedding_function.encode([query])[0]  # type: ignore[attr-defined]
+        if self.count == 0:
+            return []
+        vector = self.embedding_function.encode([query])[0]
         result = self.collection.query(
             query_embeddings=[vector],
-            n_results=top_k,
+            n_results=min(top_k, self.count),
             include=["documents", "metadatas", "distances"],
         )
         ids = result.get("ids", [[]])[0]
