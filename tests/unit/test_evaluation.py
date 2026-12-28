@@ -23,6 +23,7 @@ def test_baseline_golden_set_is_routed_and_completed() -> None:
     assert metrics["tool_selection_accuracy"] == 1.0
     assert metrics["task_completion_rate"] == 1.0
     assert metrics["agent_failure_rate"] == 0.0
+    print("AGENT_GOLDEN_METRICS", metrics)
 
 
 def test_agent_evaluation_is_independent_of_persistent_chroma_index(monkeypatch) -> None:
