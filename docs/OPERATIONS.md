@@ -27,26 +27,40 @@ python -m app.loadtest --profile stress --concurrency 25 --warmup 10 --output st
 The workload is versioned as `synthetic_policy_document_ticket_v1` and cycles through four fixed policy/document/ticket queries. The report includes measured request count, wall-clock duration, throughput, mean/p50/p95/p99/max latency, HTTP status counts, failure count/rate, timeout and transport-error counts, and runtime metadata (Python, OS/platform, machine architecture, CPU count and CI flag). `--duration-seconds` runs a time-based profile; `--profile stress` defaults to a 300-second run. `--profile smoke` is the short request-count profile used in CI. Run the same request count, concurrency, timeout, machine, Python version and application configuration when comparing revisions. Do not compare results across different hardware or with optional hosted LLMs as if they were equivalent. The result file is generated locally and should not be committed unless it is a clearly labeled, reproducible measurement with environment metadata. CI generates a short-lived random demo bearer token at job runtime, runs a 100-request/10-concurrent smoke workload on a GitHub-hosted runner and uploads its JSON result artifact. The token is not stored in the repository or artifact. Runner measurements are not a production capacity benchmark.
 
 
-## Recorded CI load-test sample
+## Recorded CI load-test results
 
-Verified run: [GitHub Actions run #180](https://github.com/Shital24650/enterprise-agentic-workflow-platform/actions/runs/52243712917), tested application commit `33d11f1bdb0f4168e77dcf20647bd36c791687ba`. The CI job ran Python 3.11.18 on a GitHub-hosted Ubuntu 26.04 runner, with the deterministic mock LLM, synthetic records, 5 warm-up requests, then 100 measured requests at concurrency 10.
+Verified run: [GitHub Actions run #52248088385](https://github.com/Shital24650/enterprise-agentic-workflow-platform/actions/runs/52248088385), application commit `6eb17726e290911faf0373935f3d58f7cd569c3e`. The job ran Python 3.11.18 on a GitHub-hosted Linux x86_64 runner (4 reported CPUs), with the deterministic mock LLM, synthetic fixture records and local MCP stdio subprocesses.
+
+**Request-count smoke profile**
 
 | Measurement | Result |
 |---|---:|
-| Measured requests | 100 |
-| Concurrency | 10 |
-| Wall-clock duration | 0.578466 s |
-| Throughput | 172.871 requests/s |
-| Mean latency | 56.603 ms |
-| p50 latency | 55.529 ms |
-| p95 latency | 74.666 ms |
-| p99 latency | 77.248 ms |
-| Maximum latency | 81.188 ms |
+| Requests / concurrency | 100 / 10 |
+| Wall-clock duration | 20.903619 s |
+| Throughput | 4.784 requests/s |
+| Mean latency | 2,051.856 ms |
+| p50 / p95 / p99 | 2,036.171 / 2,594.062 / 2,690.876 ms |
+| Maximum latency | 2,712.064 ms |
 | HTTP 200 responses | 100 |
-| Failures / failure rate | 0 / 0% |
+| Failures / timeouts | 0 / 0 |
 
-Artifact: [Download the synthetic load-test JSON](https://github.com/Shital24650/enterprise-agentic-workflow-platform/actions/runs/52243712917/artifacts/18029486803). These results are reproducible for the stated workload and runner context, but shared CI hardware is variable. They do not represent production deployment capacity, sustained soak behavior or a multi-replica benchmark.
+**10-second duration profile**
 
+| Measurement | Result |
+|---|---:|
+| Duration target / concurrency | 10 s / 5 |
+| Completed requests | 56 |
+| Actual wall-clock duration | 10.448726 s |
+| Throughput | 5.360 requests/s |
+| Mean latency | 921.237 ms |
+| p50 / p95 / p99 | 921.414 / 1,230.783 / 1,308.921 ms |
+| Maximum latency | 1,308.921 ms |
+| HTTP 200 responses | 56 |
+| Failures / timeouts | 0 / 0 |
+
+Both reports recorded Python 3.11.18, Linux kernel `7.0.0-1024-azure`, x86_64 architecture, 4 CPUs and `CI=true`. Artifact: [Download smoke and stress JSON reports](${runUrl}/artifacts/18030767620).
+
+The measured latency/throughput reflects the current process-per-request MCP stdio implementation on a shared CI runner. It is an observed baseline, not a production target or a comparison across hardware. A persistent MCP session/connection manager is a future optimization if lower request overhead is required.
 
 ## Container deployment
 
