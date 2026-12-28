@@ -29,18 +29,18 @@ The workload is versioned as `synthetic_policy_document_ticket_v1` and cycles th
 
 ## Recorded CI load-test results
 
-Verified run: [GitHub Actions run #52248088385](https://github.com/Shital24650/enterprise-agentic-workflow-platform/actions/runs/52248088385), application commit `6eb17726e290911faf0373935f3d58f7cd569c3e`. The job ran Python 3.11.18 on a GitHub-hosted Linux x86_64 runner (4 reported CPUs), with the deterministic mock LLM, synthetic fixture records and local MCP stdio subprocesses.
+Verified run: [GitHub Actions run #52248777031](https://github.com/Shital24650/enterprise-agentic-workflow-platform/actions/runs/52248777031), application commit `d86b8dc106f16bf243d3011a172a6ba18750cfc2`. The job ran Python 3.11.18 on a GitHub-hosted Linux x86_64 runner (4 reported CPUs), with the deterministic mock LLM, synthetic fixture records and local MCP stdio subprocesses.
 
 **Request-count smoke profile**
 
 | Measurement | Result |
 |---|---:|
 | Requests / concurrency | 100 / 10 |
-| Wall-clock duration | 20.903619 s |
-| Throughput | 4.784 requests/s |
-| Mean latency | 2,051.856 ms |
-| p50 / p95 / p99 | 2,036.171 / 2,594.062 / 2,690.876 ms |
-| Maximum latency | 2,712.064 ms |
+| Wall-clock duration | 17.344777 s |
+| Throughput | 5.765 requests/s |
+| Mean latency | 1,706.747 ms |
+| p50 / p95 / p99 | 1,741.627 / 2,155.540 / 2,196.929 ms |
+| Maximum latency | 2,198.115 ms |
 | HTTP 200 responses | 100 |
 | Failures / timeouts | 0 / 0 |
 
@@ -49,18 +49,18 @@ Verified run: [GitHub Actions run #52248088385](https://github.com/Shital24650/e
 | Measurement | Result |
 |---|---:|
 | Duration target / concurrency | 10 s / 5 |
-| Completed requests | 56 |
-| Actual wall-clock duration | 10.448726 s |
-| Throughput | 5.360 requests/s |
-| Mean latency | 921.237 ms |
-| p50 / p95 / p99 | 921.414 / 1,230.783 / 1,308.921 ms |
-| Maximum latency | 1,308.921 ms |
+| Completed requests | 63 |
+| Actual wall-clock duration | 10.603742 s |
+| Throughput | 5.941 requests/s |
+| Mean latency | 825.499 ms |
+| p50 / p95 / p99 | 816.804 / 1,002.488 / 1,154.360 ms |
+| Maximum latency | 1,154.360 ms |
 | HTTP 200 responses | 56 |
 | Failures / timeouts | 0 / 0 |
 
-Both reports recorded Python 3.11.18, Linux kernel `7.0.0-1024-azure`, x86_64 architecture, 4 CPUs and `CI=true`. Artifact: [Download smoke and stress JSON reports](https://github.com/Shital24650/enterprise-agentic-workflow-platform/actions/runs/52248088385/artifacts/18030767620).
+Both reports recorded Python 3.11.18, Linux kernel `7.0.0-1024-azure`, x86_64 architecture, 4 CPUs and `CI=true`. Artifact: [Download smoke and stress JSON reports](https://github.com/Shital24650/enterprise-agentic-workflow-platform/actions/runs/52248777031/artifacts/18030787188).
 
-The measured latency/throughput reflects the current process-per-request MCP stdio implementation on a shared CI runner. It is an observed baseline, not a production target or a comparison across hardware. A persistent MCP session/connection manager is a future optimization if lower request overhead is required.
+The measured latency/throughput reflects the current process-per-request MCP stdio implementation on a shared CI runner. The container job's first attempt encountered a transient Docker Hub token authorization block; the retry completed successfully. It is an observed baseline, not a production target or a comparison across hardware. A persistent MCP session/connection manager is a future optimization if lower request overhead is required.
 
 ## Container deployment
 
