@@ -37,7 +37,7 @@ The stdio MCP server exposes document, employee-policy and support-ticket tools.
 | ChromaDB | Persistent local vector collection | Local filesystem; no tenant ACL |
 | Sentence Transformers | Local embeddings | Optional `.[embeddings]` extra; first use may download weights |
 | MCP server/client | Tool exposure, discovery, schema and output validation, invocation and timeout | Local stdio process; synthetic fixtures only |
-| RDFLib | Entity relationships and SPARQL helpers | Separate module; not routed by the main graph; no OWL reasoner |
+| RDFLib | Department/employee/policy facts queried through SPARQL for department questions | Synthetic RDF graph; no OWL reasoner |
 | Evaluation | 20 tool-routing cases and 3 RAG retrieval cases | Synthetic, small dataset |
 
 ## Structured knowledge path\n\nDepartment/team questions route to an RDFLib/SPARQL node. The node validates returned employee, department and policy fields before adding them to the answer context and attaches an `rdf:department:<slug>` source identifier. Unrecognized departments return no evidence. This is RDF/SPARQL querying over a small fixture graph, not OWL inference or a general ontology reasoner.\n\n## Failure behavior
