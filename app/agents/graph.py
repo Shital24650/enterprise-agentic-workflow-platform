@@ -24,7 +24,11 @@ def build_workflow():
     graph.add_node("invoke_tool", invoke_tool)
     graph.add_node("answer", generate_answer)
     graph.add_edge(START, "validate")
-    graph.add_conditional_edges("validate", route_after_validation, {"classify": "classify", "end": END})
+    graph.add_conditional_edges(
+        "validate",
+        route_after_validation,
+        {"classify": "classify", "end": END},
+    )
     graph.add_edge("classify", "invoke_tool")
     graph.add_conditional_edges(
         "invoke_tool",
@@ -38,7 +42,12 @@ def build_workflow():
 workflow = build_workflow()
 
 
-def run_workflow(query: str, *, request_id: str | None = None, max_steps: int = 8) -> WorkflowState:
+def run_workflow(
+    query: str,
+    *,
+    request_id: str | None = None,
+    max_steps: int = 8,
+) -> WorkflowState:
     """Run one request with explicit initial state and a LangGraph recursion guard."""
     initial: WorkflowState = {
         "request_id": request_id or str(uuid4()),
@@ -54,4 +63,5 @@ def run_workflow(query: str, *, request_id: str | None = None, max_steps: int = 
         "attempts": 0,
         "max_steps": max_steps,
     }
-    return workflow.invoke(initial, config={"recursion_limit": max(10, max_steps * 2)})
+    recursion_limit = max(10, max_steps * 2)
+    return workflow.invoke(initial, config={"recursion_limit": recursion_limit})
