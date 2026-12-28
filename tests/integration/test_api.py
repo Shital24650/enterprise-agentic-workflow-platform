@@ -1,10 +1,25 @@
-"""FastAPI integration tests for validation and bearer authentication."""
+"""FastAPI integration tests for validation and configured bearer authentication."""
+import pytest
 from fastapi.testclient import TestClient
+from pydantic import SecretStr
 
+from app.api import auth
 from app.config import get_settings
 from app.main import app
 
 client = TestClient(app)
+
+
+@pytest.fixture(autouse=True)
+def configure_test_bearer(monkeypatch):
+    """Use an explicit test-only token; never depend on a repository default secret."""
+    monkeypatch.setattr(
+        auth,
+        "get_settings",
+        lambda: get_settings().model_copy(
+            update={"demo_bearer_token": SecretStr("test-only-token")}
+        ),
+    )
 
 
 def test_health_endpoint_is_public() -> None:
@@ -19,10 +34,9 @@ def test_workflow_requires_bearer_token() -> None:
 
 
 def test_authenticated_workflow_returns_structured_result() -> None:
-    token = get_settings().demo_bearer_token.get_secret_value()
     response = client.post(
         "/api/v1/workflow",
-        headers={"Authorization": f"Bearer {token}"},
+        headers={"Authorization": "Bearer test-only-token"},
         json={"query": "remote work policy"},
     )
     assert response.status_code == 200
@@ -35,7 +49,21 @@ def test_authenticated_workflow_returns_structured_result() -> None:
 def test_query_length_is_validated() -> None:
     response = client.post(
         "/api/v1/workflow",
-        headers={"Authorization": "Bearer change-me-locally"},
+        headers={"Authorization": "Bearer test-only-token"},
         json={"query": "x" * 2001},
     )
     assert response.status_code == 422
+
+
+def test_demo_auth_fails_closed_without_configured_secret(monkeypatch) -> None:
+    monkeypatch.setattr(
+        auth,
+        "get_settings",
+        lambda: get_settings().model_copy(update={"demo_bearer_token": SecretStr("")}),
+    )
+    response = client.post(
+        "/api/v1/workflow",
+        headers={"Authorization": "Bearer anything"},
+        json={"query": "remote work policy"},
+    )
+    assert response.status_code == 503
