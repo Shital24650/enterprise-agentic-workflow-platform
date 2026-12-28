@@ -3,8 +3,22 @@ name: CI
 on:
   push:
     branches: [main]
+    paths:
+      - ".github/workflows/**"
+      - "app/**"
+      - "tests/**"
+      - "data/**"
+      - "pyproject.toml"
+      - ".env.example"
   pull_request:
     branches: [main]
+    paths:
+      - ".github/workflows/**"
+      - "app/**"
+      - "tests/**"
+      - "data/**"
+      - "pyproject.toml"
+      - ".env.example"
 
 concurrency:
   group: ci-${{ github.ref }}
@@ -13,12 +27,14 @@ concurrency:
 jobs:
   quality:
     runs-on: ubuntu-latest
+    timeout-minutes: 25
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
           python-version: "3.11"
           cache: pip
+          cache-dependency-path: pyproject.toml
       - name: Install dependencies
         run: |
           python -m pip install --upgrade pip
@@ -37,3 +53,4 @@ jobs:
           path: |
             test-results/
             coverage.xml
+          if-no-files-found: warn
