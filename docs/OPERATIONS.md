@@ -58,7 +58,7 @@ Verified run: [GitHub Actions run #52248088385](https://github.com/Shital24650/e
 | HTTP 200 responses | 56 |
 | Failures / timeouts | 0 / 0 |
 
-Both reports recorded Python 3.11.18, Linux kernel `7.0.0-1024-azure`, x86_64 architecture, 4 CPUs and `CI=true`. Artifact: [Download smoke and stress JSON reports](${runUrl}/artifacts/18030767620).
+Both reports recorded Python 3.11.18, Linux kernel `7.0.0-1024-azure`, x86_64 architecture, 4 CPUs and `CI=true`. Artifact: [Download smoke and stress JSON reports](https://github.com/Shital24650/enterprise-agentic-workflow-platform/actions/runs/52248088385/artifacts/18030767620).
 
 The measured latency/throughput reflects the current process-per-request MCP stdio implementation on a shared CI runner. It is an observed baseline, not a production target or a comparison across hardware. A persistent MCP session/connection manager is a future optimization if lower request overhead is required.
 
