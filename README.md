@@ -14,11 +14,11 @@ A deterministic-first Python 3.11+ reference application demonstrating a LangGra
 | Authentication | Demo bearer mode fails closed without configured secret; OAuth Authorization Code + PKCE S256 client | OAuth provider must be configured; no auth server, refresh/revocation or fine-grained scopes |
 | API | FastAPI liveness, readiness, metrics and authenticated workflow endpoints; OAuth routes | Local app; no hosted deployment |
 | Observability | JSON request logs, request/trace IDs, LangGraph node/workflow spans, RAG and MCP spans, process-local counters and latency aggregates | In-process metrics; no OTLP exporter or shared multi-worker backend |
-| Load testing | Fixed synthetic workload with warm-up, concurrency control, latency percentiles, throughput and failure-rate output | Measurements must be run on the target host; no benchmark values are claimed here |
+| Load testing | Fixed synthetic workload with warm-up, concurrency control, latency percentiles, throughput and failure-rate output | CI runner smoke measurements are recorded in Operations; not production capacity data |
 | Deployment | Non-root Docker image, Compose health checks and local deploy/rollback helper | Local container path; no hosted deployment verified |
 | Evaluation | 20-case tool golden dataset; tool selection, completion and failure metrics; 3-case Chroma precision/recall regression | Small synthetic fixtures, not a production benchmark |
 | Knowledge graph | RDF employee/department/policy triples and SPARQL helpers | RDF module is not called by the main agent graph; no OWL reasoner |
-| CI/CD | GitHub Actions installs `.[dev]`, runs Ruff and pytest, prints evaluation metrics and uploads JUnit/coverage artifacts | Check the Actions run for the exact commit and measured results |
+| CI/CD | GitHub Actions runs Ruff, pytest on Python 3.11/3.14, a synthetic API load test, Compose validation and a Docker image build | CI validation does not deploy to a hosted environment |
 
 ## Quick start
 
@@ -119,21 +119,23 @@ print(employees_by_department(graph, "Engineering"))
 
 ## Verified CI results
 
-**Verified GitHub Actions run:** [Run #166 — CI](https://github.com/Shital24650/enterprise-agentic-workflow-platform/actions/runs/52237628048)  
-**Tested commit:** `4a49524b90056209186144eacd1dc09fa077c9e9`  
-**Workflow conclusion:** success (both matrix jobs completed successfully).
+**Verified GitHub Actions run:** [Run #176 — CI](https://github.com/Shital24650/enterprise-agentic-workflow-platform/actions/runs/52242140084)  
+**Tested commit:** `95dc7f411f97c190d5e34b2757e2804efa32379c`  
+**Workflow conclusion:** success; both Python test jobs, synthetic load test and container image build completed successfully.
 
-| Python | Ruff | Pytest | Skipped | Coverage |
+| Python | Ruff | Tests | Skipped | Line coverage |
 |---|---:|---:|---:|---:|
-| 3.11.18 | Passed | 60 passed | 0 | 87% |
-| 3.14.11 | Passed | 60 passed | 0 | 87% |
+| 3.11.18 | Passed | 68 passed | 0 | 85% |
+| 3.14.11 | Passed | 68 passed | 0 | 84% |
 
-The run printed `AGENT_GOLDEN_METRICS` for 20 synthetic routing cases: tool selection accuracy 1.00, task completion rate 1.00 and agent failure rate 0.00. It printed `RAG_RETRIEVAL_METRICS` for three deterministic Chroma fixtures: precision 1.00 and recall 1.00. These scores describe only the small synthetic test fixtures; they are not a production-quality or Sentence Transformer benchmark.
+Python 3.14 reported one warning. JUnit and coverage reports were uploaded for both versions. The 20-case agent golden set and three-query deterministic RAG regression remain synthetic fixture evaluations, not production model-quality results.
 
-JUnit and coverage reports were uploaded as workflow artifacts for both Python versions. Python 3.14 reported one warning; Python 3.11 reported none in pytest's summary. The workflow also emits GitHub Actions Node.js deprecation notices from the runner actions. No test was skipped. The workflow watches source, tests, data, `README.md` and `docs/**`, so documentation-only changes trigger checks.
+The CI load-test job used the deterministic mock workflow, four fixed synthetic queries, 5 warm-up requests, then 100 measured requests at concurrency 10. It observed 238.592 requests/second, 40.965 ms mean latency, 51.621 ms p95 latency and zero failures on the GitHub-hosted runner. Full percentiles and environment details are recorded in [Operations](docs/OPERATIONS.md). This is a runner smoke measurement, not a production capacity claim.
 
-These results apply to the commit linked above. Check the current Actions page for verification of any later commit. CI does not contact a real OAuth provider or enterprise service.
+Artifacts: [Python 3.11 tests](https://github.com/Shital24650/enterprise-agentic-workflow-platform/actions/runs/52242140084/artifacts/18028966105), [Python 3.14 tests](https://github.com/Shital24650/enterprise-agentic-workflow-platform/actions/runs/52242140084/artifacts/18027892919), [synthetic load-test JSON](https://github.com/Shital24650/enterprise-agentic-workflow-platform/actions/runs/52242140084/artifacts/18027064355).
 
+These results apply to the exact tested commit linked above. CI does not contact a real OAuth provider or enterprise API, and the Docker job builds an image without deploying it.
+ 
 ## Tests and evaluation
 
 ```bash

@@ -114,5 +114,9 @@ jobs:
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
+      - name: Validate Compose configuration
+        env:
+          DEMO_BEARER_TOKEN: ci-only-compose-config-token
+        run: docker compose config --quiet
       - name: Build container image
         run: docker build --pull --tag enterprise-agentic-workflow-platform:ci .

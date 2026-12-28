@@ -21,6 +21,28 @@ python -m app.loadtest --base-url http://127.0.0.1:8000 --requests 200 --concurr
 
 The workload is versioned as `synthetic_policy_document_ticket_v1` and cycles through four fixed policy/document/ticket queries. The report includes request count, wall-clock duration, throughput, mean/p50/p95/p99/max latency, HTTP status counts, failure count and failure rate. Run the same request count, concurrency, timeout, machine, Python version and application configuration when comparing revisions. Do not compare results across different hardware or with optional hosted LLMs as if they were equivalent. The result file is generated locally and should not be committed unless it is a clearly labeled, reproducible measurement with environment metadata. CI runs a 100-request/10-concurrent smoke workload on a GitHub-hosted runner and uploads its JSON result artifact; those runner measurements are not a production capacity benchmark.
 
+
+## Recorded CI load-test sample
+
+Verified run: [GitHub Actions run #176](https://github.com/Shital24650/enterprise-agentic-workflow-platform/actions/runs/52242140084), tested application commit `95dc7f411f97c190d5e34b2757e2804efa32379c`. The CI job ran Python 3.11.18 on a GitHub-hosted Ubuntu 26.04 runner, with the deterministic mock LLM, synthetic records, 5 warm-up requests, then 100 measured requests at concurrency 10.
+
+| Measurement | Result |
+|---|---:|
+| Measured requests | 100 |
+| Concurrency | 10 |
+| Wall-clock duration | 0.419126 s |
+| Throughput | 238.592 requests/s |
+| Mean latency | 40.965 ms |
+| p50 latency | 41.795 ms |
+| p95 latency | 51.621 ms |
+| p99 latency | 56.107 ms |
+| Maximum latency | 56.534 ms |
+| HTTP 200 responses | 100 |
+| Failures / failure rate | 0 / 0% |
+
+Artifact: [Download the synthetic load-test JSON](https://github.com/Shital24650/enterprise-agentic-workflow-platform/actions/runs/52242140084/artifacts/18027064355). These results are reproducible for the stated workload and runner context, but shared CI hardware is variable. They do not represent production deployment capacity, sustained soak behavior or a multi-replica benchmark.
+
+
 ## Container deployment
 
 Build and start the local container:

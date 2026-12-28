@@ -34,14 +34,14 @@ The suite covers:
 
 ## Latest measured CI results
 
-Verified run: [GitHub Actions run 52237628048](https://github.com/Shital24650/enterprise-agentic-workflow-platform/actions/runs/52237628048), tested commit `4a49524b90056209186144eacd1dc09fa077c9e9`.
+Verified run: [GitHub Actions run #176](https://github.com/Shital24650/enterprise-agentic-workflow-platform/actions/runs/52242140084), tested commit `95dc7f411f97c190d5e34b2757e2804efa32379c`.
 
 | Python | Ruff | Tests | Skipped | Line coverage |
 |---|---|---:|---:|---:|
-| 3.11.18 | Passed | 60 passed | 0 | 86.88% |
-| 3.14.11 | Passed | 60 passed | 0 | 86.55% |
+| 3.11.18 | Passed | 68 passed | 0 | 85% |
+| 3.14.11 | Passed | 68 passed | 0 | 84% |
 
-Both matrix jobs completed successfully and uploaded JUnit and coverage artifacts. Python 3.14 reported one third-party ChromaDB deprecation warning; the Python 3.11 pytest summary reported none. GitHub Actions also emitted Node.js deprecation notices from the runner actions.
+Both matrix jobs completed successfully and uploaded JUnit and coverage artifacts. Python 3.14 reported one warning. The CI load-test job and container-build job also completed successfully. The load-test measurements are recorded in [Operations](OPERATIONS.md). The load-test is a GitHub-hosted runner smoke profile, not a production capacity benchmark.
 
 ## Evaluation outputs
 
