@@ -37,7 +37,9 @@ print(result)
 ## Security notes
 
 - Only three named tools are exposed.
-- Query length and empty input are validated before the client call.
+- Query length and empty input are validated by both the client and synthetic tool functions.
+- The client checks the discovered JSON input schema before invoking the tool.
+- A configurable hard timeout covers server startup, initialization, discovery and invocation; timed-out operations raise a clear timeout error.
 - No arbitrary shell command, filesystem path, URL, or Python expression is accepted from a user.
 - stdio subprocess launch uses the current Python interpreter and a fixed module argument.
-- This demo does not implement enterprise OAuth or remote MCP transport. Production deployments must add authenticated transport, authorization scopes, audit logging, rate limits, and tenant isolation.
+- The MCP server is a local stdio fixture server; no remote MCP endpoint or real enterprise connector is configured. Production deployments must add authenticated transport, authorization scopes, audit logging, rate limits, and tenant isolation.
