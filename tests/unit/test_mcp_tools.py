@@ -27,3 +27,19 @@ def test_tool_registry_is_explicit_allowlist() -> None:
         "retrieve_employee_policy",
         "search_support_tickets",
     }
+
+
+def test_tools_reject_empty_and_oversized_queries() -> None:
+    import pytest
+
+    with pytest.raises(ValueError):
+        TOOL_REGISTRY["search_enterprise_documents"]("")
+    with pytest.raises(ValueError):
+        TOOL_REGISTRY["search_support_tickets"]("x" * 2001)
+
+
+def test_tools_reject_unsafe_result_limits() -> None:
+    import pytest
+
+    with pytest.raises(ValueError):
+        TOOL_REGISTRY["retrieve_employee_policy"]("leave", limit=100)
