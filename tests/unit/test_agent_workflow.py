@@ -1,5 +1,19 @@
 """Unit and workflow tests for the deterministic agent graph."""
+import pytest
+
+from app.agents import nodes
 from app.agents.graph import run_workflow
+
+
+@pytest.fixture(autouse=True)
+def isolate_default_rag_index(monkeypatch):
+    """Keep tool-routing tests independent of a developer's persistent Chroma index."""
+
+    class EmptyRAG:
+        def search(self, query: str, *, top_k: int = 4):
+            return []
+
+    monkeypatch.setattr(nodes, "get_rag_pipeline", lambda: EmptyRAG())
 
 
 def test_policy_query_selects_policy_tool_and_returns_evidence() -> None:
