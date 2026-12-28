@@ -109,6 +109,8 @@ def retrieve_rag(state: WorkflowState) -> dict[str, object]:
 
 
 def route_after_rag(state: WorkflowState) -> str:
+    if state["status"] == "failed":
+        return "end"
     return "answer" if state["status"] == "rag_found" else "tool"
 
 
