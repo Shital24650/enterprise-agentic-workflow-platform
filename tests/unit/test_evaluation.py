@@ -23,3 +23,15 @@ def test_baseline_golden_set_is_routed_and_completed() -> None:
     assert metrics["tool_selection_accuracy"] == 1.0
     assert metrics["task_completion_rate"] == 1.0
     assert metrics["agent_failure_rate"] == 0.0
+
+
+def test_agent_evaluation_is_independent_of_persistent_chroma_index(monkeypatch) -> None:
+    from app.agents import nodes
+
+    def unexpected_rag_access():
+        raise AssertionError("golden tool evaluation must not depend on local Chroma data")
+
+    monkeypatch.setattr(nodes, "get_rag_pipeline", unexpected_rag_access)
+    metrics = evaluate_agent(GOLDEN_CASES)
+    assert metrics["tool_selection_accuracy"] == 1.0
+    assert metrics["task_completion_rate"] == 1.0
