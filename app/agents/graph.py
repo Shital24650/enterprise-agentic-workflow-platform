@@ -60,6 +60,7 @@ def run_workflow(
     *,
     request_id: str | None = None,
     max_steps: int = 8,
+    enable_rag: bool = True,
 ) -> WorkflowState:
     """Run one request with explicit initial state and a LangGraph recursion guard."""
     if not 1 <= max_steps <= 20:
@@ -77,5 +78,6 @@ def run_workflow(
         "sources": [],
         "attempts": 0,
         "max_steps": max_steps,
+        "rag_enabled": enable_rag,
     }
     return workflow.invoke(initial, config={"recursion_limit": max(10, max_steps * 2)})
