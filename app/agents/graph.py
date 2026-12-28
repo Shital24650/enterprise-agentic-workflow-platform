@@ -26,7 +26,11 @@ def build_workflow():
     graph.add_edge(START, "validate")
     graph.add_conditional_edges("validate", route_after_validation, {"classify": "classify", "end": END})
     graph.add_edge("classify", "invoke_tool")
-    graph.add_conditional_edges("invoke_tool", route_after_tool, {"retry": "invoke_tool", "answer": "answer"})
+    graph.add_conditional_edges(
+        "invoke_tool",
+        route_after_tool,
+        {"retry": "invoke_tool", "answer": "answer", "end": END},
+    )
     graph.add_edge("answer", END)
     return graph.compile()
 
