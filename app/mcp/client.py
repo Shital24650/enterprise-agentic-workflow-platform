@@ -82,6 +82,9 @@ async def discover_tools_and_call(
         "AGENT_TRACE_ID": trace_id_var.get(),
         "AGENT_PARENT_SPAN_ID": span_id_var.get(),
         "LOG_LEVEL": os.getenv("LOG_LEVEL", "INFO"),
+        "OTEL_ENABLED": os.getenv("OTEL_ENABLED", "false"),
+        "OTEL_OTLP_ENDPOINT": os.getenv("OTEL_OTLP_ENDPOINT", ""),
+        "OTEL_SERVICE_NAME": os.getenv("OTEL_SERVICE_NAME", "enterprise-agentic-workflow"),
     })
     server = StdioServerParameters(
         command=sys.executable,
