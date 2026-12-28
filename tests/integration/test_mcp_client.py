@@ -54,9 +54,10 @@ def test_mcp_client_times_out_during_server_start(monkeypatch) -> None:
 
 def test_mcp_server_returns_tool_error_for_invalid_query() -> None:
     async def invoke_invalid_query():
+        import sys
+
         from mcp import ClientSession, StdioServerParameters
         from mcp.client.stdio import stdio_client
-        import sys
 
         server = StdioServerParameters(
             command=sys.executable,
