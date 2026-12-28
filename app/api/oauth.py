@@ -131,6 +131,8 @@ async def _exchange_code(code: str, verifier: str, settings: Settings) -> dict[s
             token_response = await client.post(token_url, data=data, auth=auth)
             token_response.raise_for_status()
             token_payload = token_response.json()
+            if not isinstance(token_payload, dict):
+                raise HTTPException(status_code=502, detail="OAuth token response is invalid")
             access_token = token_payload.get("access_token")
             token_type = str(token_payload.get("token_type", "")).lower()
             if not isinstance(access_token, str) or not access_token or token_type != "bearer":
@@ -166,6 +168,8 @@ async def callback(
     """Validate state, exchange code using the PKCE verifier and set a secure session cookie."""
     settings = get_settings()
     _, _, _, _, _ = _required_settings(settings)
+    if not code or len(code) > 4096 or not state or len(state) > 512:
+        raise HTTPException(status_code=400, detail="Invalid OAuth callback parameters")
     cookie = request.cookies.get(STATE_COOKIE)
     if not cookie:
         raise HTTPException(status_code=400, detail="Missing OAuth state cookie")
@@ -207,6 +211,8 @@ async def fetch_oauth_principal(access_token: str, settings: Settings) -> dict[s
         raise HTTPException(status_code=504, detail="OAuth provider timed out") from exc
     except httpx.HTTPError as exc:
         raise HTTPException(status_code=502, detail="OAuth identity verification failed") from exc
+    except (TypeError, ValueError) as exc:
+        raise HTTPException(status_code=502, detail="OAuth userinfo response was malformed") from exc
 
 
 @router.get("/session")
