@@ -212,7 +212,7 @@ flowchart TD
 - Add a real read-only enterprise connector in a sandbox, with scopes and audit events.
 - Add OWL ontology constraints/reasoning and integrate RDF retrieval only where graph relationships add value.
 - Harden OAuth with provider-specific issuer/audience/scope validation, refresh/revocation and production CSRF review.
-- Add tenant isolation, document ACL filtering, PII controls, rate limits, OTLP trace export, shared metrics, and hosted deployment automation.
+- Add tenant isolation, document ACL filtering, PII controls, rate limits, OpenTelemetry semantic conventions, shared metrics, and hosted deployment automation.
 - PDF extraction does not OCR scanned pages; chunking is character-based.
 
 ## Documentation
