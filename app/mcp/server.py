@@ -10,6 +10,7 @@ from app.mcp.tools import (
 )
 from app.observability import (
     configure_logging,
+    configure_otel,
     parent_span_id_var,
     request_id_var,
     span_id_var,
@@ -46,6 +47,11 @@ def search_tickets(query: str) -> list[dict[str, str]]:
 
 if __name__ == "__main__":
     configure_logging(os.getenv("LOG_LEVEL", "INFO"))
+    configure_otel(
+        os.getenv("OTEL_ENABLED", "false").lower() in {"1", "true", "yes"},
+        os.getenv("OTEL_OTLP_ENDPOINT") or None,
+        os.getenv("OTEL_SERVICE_NAME", "enterprise-agentic-workflow"),
+    )
     request_id_var.set(os.getenv("AGENT_REQUEST_ID", "-"))
     trace_id_var.set(os.getenv("AGENT_TRACE_ID", "-"))
     parent_id = os.getenv("AGENT_PARENT_SPAN_ID", "-")
