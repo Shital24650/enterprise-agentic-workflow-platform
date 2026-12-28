@@ -134,7 +134,7 @@ Python 3.14 reported one third-party ChromaDB deprecation warning. JUnit and cov
 
 The CI load-test ran two profiles on a GitHub-hosted Linux x86_64 runner (Python 3.11.18, 4 reported CPUs). The 100-request smoke profile at concurrency 10 observed 4.784 requests/second, 2,051.856 ms mean latency, 2,594.062 ms p95 and zero failures. The 10-second duration profile at concurrency 5 completed 56 requests at 5.360 requests/second, 921.237 ms mean latency, 1,230.783 ms p95 and zero failures/timeouts. These results expose the overhead of starting a local MCP stdio subprocess per tool request; they are runner-specific measurements, not capacity claims. Full results are recorded in [Operations](docs/OPERATIONS.md).
 
-Artifacts: [Python 3.11 JUnit/coverage](${runUrl}/artifacts/18031501039), [Python 3.14 JUnit/coverage](${runUrl}/artifacts/18030353685), [smoke and stress load-test JSON](${runUrl}/artifacts/18030767620).
+Artifacts: [Python 3.11 JUnit/coverage](https://github.com/Shital24650/enterprise-agentic-workflow-platform/actions/runs/52248088385/artifacts/18031501039), [Python 3.14 JUnit/coverage](https://github.com/Shital24650/enterprise-agentic-workflow-platform/actions/runs/52248088385/artifacts/18030353685), [smoke and stress load-test JSON](https://github.com/Shital24650/enterprise-agentic-workflow-platform/actions/runs/52248088385/artifacts/18030767620).
 
 The CI job creates its demo bearer token at runtime; no fixed credential is stored in source or artifacts. The container job verifies an ephemeral Compose deployment and synthetic MCP workflow request, not a hosted or persistent deployment. CI does not contact a real OAuth provider or enterprise API.
 
