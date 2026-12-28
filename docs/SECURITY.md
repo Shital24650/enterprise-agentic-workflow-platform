@@ -9,7 +9,7 @@ The API supports two explicitly selected modes:
 
 ## Configure OAuth
 
-Set the following in a private, untracked `.env` file:
+Set the following in a private, untracked `.env` file. The demo bearer secret has no working default; set a long random value before using `AUTH_MODE=demo`.
 
 ```dotenv
 AUTH_MODE=oauth
@@ -19,13 +19,13 @@ OAUTH_AUTHORIZATION_URL=https://identity.example/authorize
 OAUTH_TOKEN_URL=https://identity.example/token
 OAUTH_USERINFO_URL=https://identity.example/userinfo
 OAUTH_REDIRECT_URI=http://127.0.0.1:8000/oauth/callback
-OAUTH_SCOPE=openid profile
+OAUTH_SCOPE=profile
 OAUTH_STATE_SECRET=generate-a-long-random-secret
 OAUTH_COOKIE_SECURE=true
 OAUTH_TIMEOUT_SECONDS=10
 ```
 
-Register the exact redirect URI with the identity provider. Use HTTPS and `OAUTH_COOKIE_SECURE=true` outside localhost. The state-signing secret must be long, random and private. For a confidential client, supply its secret; the token exchange uses HTTP Basic client authentication. For a public client, leave the secret empty and send the client ID in the form body.
+Register the exact redirect URI with the identity provider. For local HTTP development, use `OAUTH_COOKIE_SECURE=false`; use HTTPS and `OAUTH_COOKIE_SECURE=true` outside localhost. `OAUTH_SCOPE` must match the scopes documented by your provider. This example treats the configured userinfo endpoint as a provider-specific OAuth resource endpoint; it does not implement OpenID Connect ID-token validation. The state-signing secret must be long, random and private. For a confidential client, supply its secret; the token exchange uses HTTP Basic client authentication. For a public client, leave the secret empty and send the client ID in the form body.
 
 ## Flow and endpoints
 
