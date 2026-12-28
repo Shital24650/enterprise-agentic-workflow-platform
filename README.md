@@ -114,7 +114,9 @@ For document and policy intents, the LangGraph workflow calls this Chroma-backed
 from app.knowledge_graph.graph import build_enterprise_graph, employees_by_department
 
 graph = build_enterprise_graph()
-print(employees_by_department(graph, "Engineering"))\n\n# Department questions also route through the LangGraph RDF/SPARQL node.
+print(employees_by_department(graph, "Engineering"))
+
+# Department questions also route through the LangGraph RDF/SPARQL node.
 ```
 
 ## Verified CI results
@@ -187,12 +189,12 @@ flowchart TD
     E -->|Document or policy| F[Chroma RAG retrieval]
     F --> G{Relevant evidence?}
     G -->|Yes| I[Grounded answer]
-    G -->|No or error| H[Allowlisted synthetic tools]
-    E -->|Ticket| H
+    G -->|No or error| M[MCP discovery and invocation]
+    E -->|Ticket| M
+    M -->|Unavailable after bounded retry| H[Deterministic local tools]
     H --> I
     I --> J[Structured response + source IDs]
-    K[MCP stdio server/client] -. independent discovery and tool invocation .-> H
-    L[RDFLib + SPARQL] -. separately callable knowledge graph .-> J
+    N[RDFLib SPARQL department node] --> I
 ```
 
 ## Simulated, optional and unimplemented
