@@ -7,7 +7,7 @@ from fastapi import APIRouter, Depends
 from pydantic import BaseModel, Field
 
 from app.agents.graph import run_workflow
-from app.api.auth import require_demo_bearer
+from app.api.auth import require_principal
 from app.config import get_settings
 
 router = APIRouter(prefix="/api/v1", tags=["workflow"])
@@ -30,9 +30,9 @@ class WorkflowResponse(BaseModel):
 @router.post("/workflow", response_model=WorkflowResponse)
 def execute_workflow(
     request: WorkflowRequest,
-    _principal: Annotated[dict[str, str], Depends(require_demo_bearer)],
+    _principal: Annotated[dict[str, str], Depends(require_principal)],
 ) -> dict[str, object]:
-    """Run a single synthetic-data workflow request."""
+    """Run one synthetic-data workflow request."""
     state = run_workflow(request.query, max_steps=get_settings().max_agent_steps)
     if state.get("result") is None:
         return {
