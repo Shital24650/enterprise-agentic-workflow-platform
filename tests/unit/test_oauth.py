@@ -2,6 +2,7 @@
 import pytest
 from fastapi.testclient import TestClient
 from pydantic import SecretStr
+from urllib.parse import parse_qs, urlparse
 
 from app.api import oauth
 from app.api.oauth import ACCESS_COOKIE, STATE_COOKIE, _read_state_cookie
@@ -47,6 +48,15 @@ def test_authorize_redirect_uses_pkce_s256_and_state_cookie(monkeypatch) -> None
     assert cookie
     payload = _read_state_cookie(configured_settings(), cookie)
     assert len(payload["verifier"]) >= 43
+    params = parse_qs(urlparse(response.headers["location"]).query)
+    assert params["code_challenge_method"] == ["S256"]
+    import base64
+    import hashlib
+
+    expected = base64.urlsafe_b64encode(
+        hashlib.sha256(payload["verifier"].encode("ascii")).digest()
+    ).rstrip(b"=").decode("ascii")
+    assert params["code_challenge"] == [expected]
     assert "httponly" in response.headers["set-cookie"].lower()
 
 
@@ -177,3 +187,10 @@ def test_oauth_token_exchange_rejects_invalid_access_token(monkeypatch) -> None:
     with pytest.raises(Exception) as exc:
         asyncio.run(fetch_oauth_principal("expired-token", settings))
     assert getattr(exc.value, "status_code", None) == 401
+
+
+
+def test_oauth_authorize_fails_closed_when_provider_is_not_configured(monkeypatch) -> None:
+    monkeypatch.setattr(oauth, "get_settings", get_settings)
+    response = client.get("/oauth/authorize")
+    assert response.status_code == 503
