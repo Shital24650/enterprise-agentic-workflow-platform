@@ -30,6 +30,13 @@ def validate_request(state: WorkflowState) -> dict[str, object]:
 
 
 def classify_intent(state: WorkflowState) -> dict[str, object]:
+    next_step = state["steps"] + 1
+    if next_step > state.get("max_steps", 8):
+        return {
+            "status": "failed",
+            "errors": state["errors"] + ["execution step limit reached"],
+            "steps": next_step,
+        }
     query = state["query"].lower()
     if any(word in query for word in ("ticket", "vpn", "laptop", "support", "error")):
         intent = "ticket_search"
@@ -45,8 +52,12 @@ def classify_intent(state: WorkflowState) -> dict[str, object]:
     return {
         "intent": intent,
         "selected_tool": TOOL_BY_INTENT[intent],
-        "steps": state["steps"] + 1,
+        "steps": next_step,
     }
+
+
+def route_after_classification(state: WorkflowState) -> str:
+    return "invoke" if state["status"] != "failed" else "end"
 
 
 def invoke_tool(state: WorkflowState) -> dict[str, object]:
@@ -100,12 +111,19 @@ def invoke_tool(state: WorkflowState) -> dict[str, object]:
 
 
 def generate_answer(state: WorkflowState) -> dict[str, object]:
+    next_step = state["steps"] + 1
+    if next_step > state.get("max_steps", 8):
+        return {
+            "status": "failed",
+            "errors": state["errors"] + ["execution step limit reached"],
+            "steps": next_step,
+        }
     response = get_llm().generate(state["query"], state.get("context", ""))
     status = "completed" if state.get("context") else "completed_without_evidence"
     return {
         "answer": response.text,
         "status": status,
-        "steps": state["steps"] + 1,
+        "steps": next_step,
         "result": {
             "request_id": state["request_id"],
             "intent": state.get("intent", "unknown"),
