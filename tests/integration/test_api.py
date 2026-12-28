@@ -1,4 +1,6 @@
 """FastAPI integration tests for validation and configured bearer authentication."""
+import secrets
+
 import pytest
 from fastapi.testclient import TestClient
 from pydantic import SecretStr
@@ -13,12 +15,13 @@ client = TestClient(app)
 
 @pytest.fixture(autouse=True)
 def configure_test_bearer(monkeypatch):
-    """Use an explicit test token and isolate persistent Chroma state."""
+    """Use an ephemeral test token and isolate persistent Chroma state."""
+    test_token = secrets.token_urlsafe(32)
     monkeypatch.setattr(
         auth,
         "get_settings",
         lambda: get_settings().model_copy(
-            update={"demo_bearer_token": SecretStr("test-only-token")}
+            update={"demo_bearer_token": SecretStr(test_token)}
         ),
     )
 
@@ -31,6 +34,7 @@ def configure_test_bearer(monkeypatch):
             return False
 
     monkeypatch.setattr(nodes, "get_rag_pipeline", lambda: EmptyRAG())
+    return test_token
 
 
 def test_health_endpoint_is_public() -> None:
@@ -44,12 +48,12 @@ def test_workflow_requires_bearer_token() -> None:
     assert response.status_code == 401
 
 
-def test_authenticated_workflow_returns_structured_result() -> None:
+def test_authenticated_workflow_returns_structured_result(configure_test_bearer: str) -> None:
     correlation_id = "test-correlation-123"
     response = client.post(
         "/api/v1/workflow",
         headers={
-            "Authorization": "Bearer test-only-token",
+            "Authorization": f"Bearer {configure_test_bearer}",
             "X-Request-ID": correlation_id,
         },
         json={"query": "remote work policy"},
@@ -64,10 +68,10 @@ def test_authenticated_workflow_returns_structured_result() -> None:
     assert "POL-002" in body["sources"]
 
 
-def test_query_length_is_validated() -> None:
+def test_query_length_is_validated(configure_test_bearer: str) -> None:
     response = client.post(
         "/api/v1/workflow",
-        headers={"Authorization": "Bearer test-only-token"},
+        headers={"Authorization": f"Bearer {configure_test_bearer}"},
         json={"query": "x" * 2001},
     )
     assert response.status_code == 422

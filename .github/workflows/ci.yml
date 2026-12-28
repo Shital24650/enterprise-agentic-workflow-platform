@@ -84,10 +84,10 @@ jobs:
       - name: Run synthetic API load test
         env:
           AUTH_MODE: demo
-          DEMO_BEARER_TOKEN: ci-only-load-test-token
           LLM_PROVIDER: mock
           CHROMA_PERSIST_DIR: ${{ runner.temp }}/chroma-loadtest
         run: |
+          export DEMO_BEARER_TOKEN="$(python -c 'import secrets; print(secrets.token_urlsafe(32))')"
           uvicorn app.main:app --host 127.0.0.1 --port 8000 > server.log 2>&1 &
           server_pid=$!
           trap 'kill "$server_pid" 2>/dev/null || true' EXIT
@@ -115,8 +115,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: Validate Compose configuration
-        env:
-          DEMO_BEARER_TOKEN: ci-only-compose-config-token
-        run: docker compose config --quiet
+        run: |
+          DEMO_BEARER_TOKEN="$(python -c 'import secrets; print(secrets.token_urlsafe(32))')" docker compose config --quiet
       - name: Build container image
         run: docker build --pull --tag enterprise-agentic-workflow-platform:ci .
