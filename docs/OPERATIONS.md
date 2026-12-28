@@ -75,4 +75,4 @@ The local helper `scripts/deploy_compose.sh` records the prior local image ID, b
 
 ## Current deployment status
 
-Container packaging and local Compose startup/health checks are implemented as configuration and scripts. They have not been executed in this environment and no hosted deployment has been completed or verified. A Docker image build, successful local deployment and hosted deployment must be reported separately.
+Container packaging, Docker image build, Compose startup/readiness and an authenticated synthetic workflow smoke test are exercised by the GitHub Actions container job on an ephemeral runner. No hosted or persistent deployment has been completed or verified. A Docker image build, successful local deployment and hosted deployment must be reported separately.
