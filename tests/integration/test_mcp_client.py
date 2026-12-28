@@ -50,3 +50,28 @@ def test_mcp_client_times_out_during_server_start(monkeypatch) -> None:
                 timeout_seconds=0.1,
             )
         )
+
+
+def test_mcp_server_returns_tool_error_for_invalid_query() -> None:
+    async def invoke_invalid_query():
+        from mcp import ClientSession, StdioServerParameters
+        from mcp.client.stdio import stdio_client
+        import sys
+
+        server = StdioServerParameters(
+            command=sys.executable,
+            args=["-m", "app.mcp.server"],
+            env=None,
+        )
+        async with stdio_client(server) as (read_stream, write_stream):
+            async with ClientSession(read_stream, write_stream) as session:
+                await session.initialize()
+                tools = await session.list_tools()
+                assert "search_documents" in {tool.name for tool in tools.tools}
+                return await session.call_tool(
+                    "search_documents",
+                    arguments={"query": ""},
+                )
+
+    result = asyncio.run(invoke_invalid_query())
+    assert result.isError is True
