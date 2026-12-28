@@ -38,14 +38,16 @@ The suite covers:
 
 ## Latest measured CI results
 
-Verified run: [GitHub Actions run #180](https://github.com/Shital24650/enterprise-agentic-workflow-platform/actions/runs/52243712917), tested commit `33d11f1bdb0f4168e77dcf20647bd36c791687ba`.
+Verified run: [GitHub Actions run #52248088385](https://github.com/Shital24650/enterprise-agentic-workflow-platform/actions/runs/52248088385), tested commit `6eb17726e290911faf0373935f3d58f7cd569c3e`.
 
 | Python | Ruff | Tests | Skipped | Line coverage |
 |---|---|---:|---:|---:|
-| 3.11.18 | Passed | 69 passed | 0 | 85% |
-| 3.14.11 | Passed | 68 passed | 0 | 84% |
+| 3.11.18 | Passed | 85 passed | 0 | 83% |
+| 3.14.11 | Passed | 85 passed | 0 | 83% |
 
-Both matrix jobs completed successfully and uploaded JUnit and coverage artifacts. Python 3.14 reported one warning. The CI load-test, Compose validation and container-build jobs also completed successfully. The load-test measurements are recorded in [Operations](OPERATIONS.md). The load-test is a GitHub-hosted runner smoke profile, not a production capacity benchmark.
+Both matrix jobs completed successfully and uploaded JUnit and coverage artifacts. Python 3.14 reported one third-party ChromaDB deprecation warning. The load-test job passed both a 100-request smoke profile and a 10-second duration profile with zero HTTP failures and zero timeouts. The container job validated Compose configuration, built the Docker image, started an ephemeral Compose service, passed health/readiness checks, and completed an authenticated synthetic workflow request through MCP. The rollback control-flow script passed using mocked Docker/curl commands.
+
+Artifacts: [Python 3.11 test report](${runUrl}/artifacts/18031501039), [Python 3.14 test report](${runUrl}/artifacts/18030353685), [load-test reports](${runUrl}/artifacts/18030767620).
 
 ## Evaluation outputs
 
