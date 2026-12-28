@@ -3,6 +3,7 @@ from types import SimpleNamespace
 
 import pytest
 from fastapi.testclient import TestClient
+from pydantic import SecretStr
 
 from app.api import oauth
 from app.api.oauth import ACCESS_COOKIE, STATE_COOKIE, _read_state_cookie, _state_cookie
@@ -23,7 +24,7 @@ def configured_settings():
             "oauth_userinfo_url": "https://identity.example/userinfo",
             "oauth_redirect_uri": "http://testserver/oauth/callback",
             "oauth_scope": "openid profile",
-            "oauth_state_secret": "test-state-secret-not-for-production",
+            "oauth_state_secret": SecretStr("test-state-secret-not-for-production"),
             "oauth_cookie_secure": False,
             "oauth_timeout_seconds": 2.0,
         }
