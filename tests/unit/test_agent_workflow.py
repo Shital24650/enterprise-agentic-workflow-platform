@@ -29,3 +29,55 @@ def test_unmatched_query_returns_no_evidence_without_fabrication() -> None:
     assert result["status"] == "completed_without_evidence"
     assert result["sources"] == []
     assert "could not find supporting" in result["answer"]
+
+
+def test_langgraph_retrieves_chroma_context_before_answer(monkeypatch) -> None:
+    from app.agents import nodes
+
+    class FakeRAG:
+        def search(self, query: str, *, top_k: int = 4):
+            assert query == "What does our remote work policy say?"
+            return [
+                {
+                    "id": "rag-doc-17",
+                    "source": "remote_work.md",
+                    "text": "Remote work is allowed two days weekly with manager approval.",
+                    "distance": 0.12,
+                }
+            ]
+
+    monkeypatch.setattr(nodes, "get_rag_pipeline", lambda: FakeRAG())
+    result = run_workflow("What does our remote work policy say?")
+    assert result["status"] == "completed"
+    assert result["selected_tool"] == "chroma_rag_retrieval"
+    assert result["sources"] == ["rag-doc-17"]
+    assert "Remote work is allowed two days weekly" in result["context"]
+    assert "rag-doc-17" in result["answer"]
+
+
+def test_rag_no_match_falls_back_to_allowlisted_policy_tool(monkeypatch) -> None:
+    from app.agents import nodes
+
+    class EmptyRAG:
+        def search(self, query: str, *, top_k: int = 4):
+            return []
+
+    monkeypatch.setattr(nodes, "get_rag_pipeline", lambda: EmptyRAG())
+    result = run_workflow("What is the remote work policy?")
+    assert result["status"] == "completed"
+    assert result["selected_tool"] == "retrieve_employee_policy"
+    assert "POL-002" in result["sources"]
+
+
+def test_rag_failure_falls_back_to_allowlisted_tool(monkeypatch) -> None:
+    from app.agents import nodes
+
+    class BrokenRAG:
+        def search(self, query: str, *, top_k: int = 4):
+            raise RuntimeError("fixture store unavailable")
+
+    monkeypatch.setattr(nodes, "get_rag_pipeline", lambda: BrokenRAG())
+    result = run_workflow("What is the remote work policy?")
+    assert result["status"] == "completed"
+    assert "POL-002" in result["sources"]
+    assert any("RAG retrieval failed" in error for error in result["errors"])
