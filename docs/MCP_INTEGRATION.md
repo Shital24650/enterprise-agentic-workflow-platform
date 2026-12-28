@@ -1,0 +1,43 @@
+# MCP integration guide
+
+## What is implemented
+
+The local MCP server in `app.mcp.server` exposes three tools over the MCP Python SDK stdio transport:
+
+- `search_documents(query)`
+- `get_employee_policy(query)`
+- `search_tickets(query)`
+
+The tools call deterministic search functions over synthetic fixtures in `app.mcp.tools`. They do not call Jira, ServiceNow, SharePoint, Workday, or any other enterprise service.
+
+## Run the server
+
+From the repository root, install the project and run:
+
+```bash
+python -m app.mcp.server
+```
+
+The server uses stdio, so its protocol messages are not intended to be typed into the terminal interactively.
+
+## Client behavior
+
+`app.mcp.client.discover_tools_and_call` starts the local server as a subprocess, initializes an MCP client session, discovers the server's advertised tools, verifies the requested tool against a client-side allowlist, and invokes it.
+
+Example from an async Python context:
+
+```python
+import asyncio
+from app.mcp.client import discover_tools_and_call
+
+result = asyncio.run(discover_tools_and_call("search_documents", "security incident"))
+print(result)
+```
+
+## Security notes
+
+- Only three named tools are exposed.
+- Query length and empty input are validated before the client call.
+- No arbitrary shell command, filesystem path, URL, or Python expression is accepted from a user.
+- stdio subprocess launch uses the current Python interpreter and a fixed module argument.
+- This demo does not implement enterprise OAuth or remote MCP transport. Production deployments must add authenticated transport, authorization scopes, audit logging, rate limits, and tenant isolation.
