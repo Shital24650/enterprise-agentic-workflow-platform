@@ -34,6 +34,8 @@ def _traced(operation: str):
                 return await function(*args, **kwargs)
         return wrapped
     return decorate
+
+
 STATE_COOKIE = "oauth_pkce_state"
 ACCESS_COOKIE = "oauth_access_token"
 STATE_MAX_AGE_SECONDS = 600
