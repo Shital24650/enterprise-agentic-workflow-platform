@@ -1,53 +1,68 @@
 # Enterprise Agentic Workflow Platform
 
-A deterministic-first Python 3.11+ reference application demonstrating LangGraph orchestration, MCP tools, local RAG, ChromaDB, Sentence Transformers, RDFLib/SPARQL and FastAPI. All enterprise records are fictional fixtures. The project does not connect to a real company system.
+A deterministic-first Python 3.11+ reference application demonstrating LangGraph orchestration, MCP tool serving, local RAG with ChromaDB, Sentence Transformers, RDFLib/SPARQL and FastAPI. All enterprise records are fictional fixtures. No live enterprise system or identity provider is configured.
 
-## Implementation status
+## Verified architecture
 
-| Capability | Status | Important boundary |
+- **FastAPI** validates workflow requests and authenticates the caller.
+- **LangGraph** carries typed state through validation, intent classification, retrieval/tool execution and answer generation.
+- **RAG-first path:** document and policy intents call `retrieve_rag`, which searches ChromaDB through `RAGPipeline`. Accepted chunks are passed as context to the response provider.
+- **Fallback path:** an empty index, low-relevance result or RAG exception falls back to the local allowlisted synthetic document/policy tools. Ticket requests route to the synthetic ticket tool.
+- **MCP adapter:** a separate stdio MCP server exposes three synthetic search tools; its client starts the server, discovers tools, validates the requested name/schema and invokes the selected tool. The current LangGraph fallback calls the local tool registry directly; it does **not** yet call the MCP client. This is an explicit integration boundary, not a hidden production connector.
+- **RDFLib** models synthetic employee/department/policy relationships and executes SPARQL queries.
+
+```mermaid
+flowchart TD
+    A[FastAPI request] --> B[Auth and validation]
+    B --> C[LangGraph typed state]
+    C --> D{Intent}
+    D -->|Document or policy| E[Chroma RAG node]
+    E -->|Relevant chunks| G[Grounded answer]
+    E -->|Empty, weak or error| F[Allowlisted local fixture tool]
+    D -->|Ticket| F
+    F --> G
+    G --> H[Structured response]
+    I[MCP stdio server] <--> J[MCP discovery client]
+    I --> K[Synthetic fixture tools]
+    L[RDFLib graph and SPARQL] -. separate knowledge module .-> C
+```
+
+## Feature status and boundaries
+
+| Capability | Status | Boundary |
 |---|---|---|
-| Typed LangGraph workflow | Implemented | Deterministic rule-based intent classifier; bounded retry and step limit |
-| Synthetic document, policy and ticket tools | Implemented | In-memory fictional fixtures |
-| MCP server and client | Implemented | stdio transport; client discovers tools before invocation |
-| RAG ingestion and chunking | Implemented | TXT/Markdown/PDF text extraction; scanned PDF OCR is not included |
-| Local embeddings and ChromaDB | Implemented | Sentence Transformer model may download weights on first use |
-| RDF graph and SPARQL | Implemented | RDF triples and query helpers; no OWL reasoner |
-| FastAPI and demo bearer auth | Implemented | Educational shared-token example, not production OAuth |
-| Deterministic mock LLM | Implemented | Default; no API key or paid credits |
-| Gemini provider | Optional | Requires the optional extra and a user-supplied API key |
-| Golden evaluation | Implemented | 20 synthetic labeled examples; metrics must be executed |
-| GitHub Actions | Implemented | CI results are commit-specific; check Actions for actual outcome |
+| Typed LangGraph nodes, conditional edges, retry and step limit | Implemented | Deterministic rule-based routing; small demo graph |
+| ChromaDB RAG inside LangGraph | Implemented | Must ingest documents; cosine distance threshold 0.70 is a demo heuristic |
+| Local Sentence Transformer embeddings | Optional | Install `embeddings` extra; model weights may download on first use |
+| MCP stdio server and discovery client | Implemented and integration-tested in CI | Synthetic tools only; graph fallback still calls local registry directly |
+| RDF triples and SPARQL | Implemented | No OWL reasoner or domain-expert-validated ontology |
+| OAuth 2.0 Authorization Code + PKCE S256 client | Implemented | Requires provider configuration; no live provider configured or contacted by CI |
+| Demo bearer authentication | Implemented | Requires a non-empty environment secret; no usable hardcoded default |
+| Deterministic mock LLM | Default | No paid API, key or card required; not a generative model |
+| Gemini provider | Optional | Requires optional extra and user-provided API key |
+| Golden evaluation | Implemented | 20 synthetic tool-routing cases |
+| Retrieval evaluation | Implemented | 3 synthetic Chroma fixture queries; not a production benchmark |
+| GitHub Actions | Implemented | Latest final-commit result is reported below and in Actions |
 
-The vector RAG and RDF graph modules are independently callable. They are not yet fused into every LangGraph request. The agent workflow currently routes through the local synthetic search tools. This distinction is intentional and avoids claiming an integration that is not present.
+## Setup
 
-## Quick start
-
-Python 3.11 or newer:
+Requires Python 3.11 or newer.
 
 ```bash
 python -m venv .venv
 # Linux/macOS
 source .venv/bin/activate
 # Windows PowerShell: .venv\\Scripts\\Activate.ps1
-
 python -m pip install --upgrade pip
-pip install -e ".[dev]"
+pip install -e ".[dev,embeddings]"
 cp .env.example .env
 ```
 
-The default provider is `LLM_PROVIDER=mock`. It is deterministic and requires no API key, credit card or paid API credits.
+The `embeddings` extra installs Sentence Transformers. It uses local model inference after the initial model download; no hosted embedding API is required. To run only the mock/API/MCP/test stack without local embedding inference, use `pip install -e ".[dev]"`. Chroma tests inject deterministic embeddings and do not download model weights.
 
-### Optional Gemini provider
-
-```bash
-pip install -e ".[dev,gemini]"
-```
-
-Set `LLM_PROVIDER=gemini` and `GEMINI_API_KEY` in your private local `.env` file. Never commit the key. Gemini is not needed for the test suite.
+Set a strong private `DEMO_BEARER_TOKEN` in `.env` before using `AUTH_MODE=demo`. The example file intentionally leaves this value blank. Never commit `.env`.
 
 ### Run the API
-
-Set a private `DEMO_BEARER_TOKEN` in `.env`, then:
 
 ```bash
 uvicorn app.main:app --reload
@@ -57,8 +72,6 @@ uvicorn app.main:app --reload
 - Workflow: `POST http://127.0.0.1:8000/api/v1/workflow`
 - OpenAPI UI: `http://127.0.0.1:8000/docs`
 
-Example:
-
 ```bash
 curl -X POST http://127.0.0.1:8000/api/v1/workflow \
   -H "Authorization: Bearer $DEMO_BEARER_TOKEN" \
@@ -66,27 +79,42 @@ curl -X POST http://127.0.0.1:8000/api/v1/workflow \
   -d '{"query":"What is the remote work policy?"}'
 ```
 
-### Run the MCP server/client
+### Configure OAuth 2.0
+
+The app is an OAuth client, not an authorization server. Configure a real provider's client ID, authorization/token/userinfo endpoints, redirect URI, provider-supported scope, and a long random `OAUTH_STATE_SECRET` in your private `.env`. Then set `AUTH_MODE=oauth` and register the exact callback URI with the provider. Use `OAUTH_COOKIE_SECURE=false` only for local HTTP development; use HTTPS and secure cookies outside localhost. See [Security and OAuth guide](docs/SECURITY.md).
+
+The implementation uses Authorization Code + PKCE S256 and validates the state cookie. It stores the access token in an HttpOnly cookie and validates it via the configured userinfo endpoint. No real identity provider has been connected. JWT signature/issuer/audience validation, refresh/revocation, scopes/roles and production CSRF hardening remain out of scope.
+
+### Ingest and query RAG documents
+
+```python
+from app.rag.pipeline import RAGPipeline
+
+pipeline = RAGPipeline()
+count = pipeline.ingest(["data/documents/remote_work.md"])
+print(f"Indexed {count} chunks")
+print(pipeline.search("remote work requirements", top_k=4))
+```
+
+Document and policy requests use this Chroma collection in LangGraph. If it is empty or returns no sufficiently relevant chunk, the workflow uses the local synthetic tool fallback. Ticket queries use the synthetic ticket tool.
+
+### Run MCP server/client
 
 ```bash
 python -m app.mcp.server
 ```
 
-The stdio server is designed to be launched by an MCP client. See [MCP integration](docs/MCP_INTEGRATION.md) for a client example that discovers and invokes a tool.
-
-### Run RAG ingestion/retrieval
+The stdio server is intended to be launched by an MCP client, not typed into interactively. Client example:
 
 ```python
-from app.rag.ingest import ingest_paths
-from app.rag.store import ChromaDocumentStore
+import asyncio
+from app.mcp.client import discover_tools_and_call
 
-records = ingest_paths(["data/documents/remote_work.md"])
-store = ChromaDocumentStore()
-store.add_documents(records)
-print(store.search("remote work requirements"))
+result = asyncio.run(discover_tools_and_call("search_documents", "security incident"))
+print(result)
 ```
 
-The first use of Sentence Transformers may download local model weights. This is not a paid API, but it can require internet access initially.
+The server/client tools use fictional in-memory fixtures. They do not connect to Jira, ServiceNow, SharePoint, Workday or another external system.
 
 ### Run RDF/SPARQL
 
@@ -97,54 +125,37 @@ graph = build_enterprise_graph()
 print(employees_by_department(graph, "Engineering"))
 ```
 
-## Evaluation and tests
+## Tests and evaluation
 
 ```bash
 ruff check .
-pytest -ra --cov=app --cov-report=term-missing
-python -c "from app.evaluation.agent import evaluate_agent; from app.evaluation.golden_dataset import GOLDEN_CASES; print(evaluate_agent(GOLDEN_CASES))"
+pytest -s -ra --cov=app --cov-report=term-missing
 ```
 
-Metrics include tool-selection accuracy, evidence-backed task completion, agent failure rate, retrieval precision and recall. Do not infer scores from the presence of tests; execute the commands or inspect the matching GitHub Actions run.
+The suite covers agent routing/retry/step limits, Chroma-to-LangGraph grounding and fallback, MCP stdio discovery/invocation/invalid input/timeout, OAuth PKCE/state/token handling with mocked provider responses, API auth, RDF/SPARQL, RAG ingestion/storage and evaluation metrics.
 
-## Architecture
+### Actual verification results
 
-```mermaid
-flowchart TD
-    A[FastAPI request] --> B[Validation and bearer auth]
-    B --> C[LangGraph typed state]
-    C --> D{Intent router}
-    D --> E[Allowlisted synthetic tools]
-    E --> F[Evidence context]
-    F --> G[Deterministic mock or optional Gemini]
-    G --> H[Structured response]
-    I[MCP stdio server/client] -. exposes and discovers .-> E
-    J[ChromaDB + local embeddings] -. independent RAG module .-> F
-    K[RDFLib + SPARQL] -. independent graph module .-> F
-```
+**Final verification is pending** until the latest GitHub Actions run completes. Do not treat earlier cancelled runs as successful CI. The CI workflow runs Ruff, the complete pytest suite, prints the golden agent and RAG retrieval metrics, and uploads JUnit/coverage artifacts.
 
-See [Qualcomm Job ID 3099872 gap analysis](docs/QUALCOMM_ROLE_GAP_ANALYSIS.md), [architecture](docs/ARCHITECTURE.md), [API](docs/API.md), [MCP guide](docs/MCP_INTEGRATION.md), [RAG guide](docs/RAG.md), [knowledge graph](docs/KNOWLEDGE_GRAPH.md), [security](docs/SECURITY.md), [evaluation](docs/EVALUATION.md) and [testing](docs/TESTING.md).
+- Latest run: [GitHub Actions](https://github.com/Shital24650/enterprise-agentic-workflow-platform/actions)
+- Test count, pass/fail/skip counts, coverage and metric values: update this section only from the completed final run.
+- Local execution was not possible in the review environment because GitHub could not be cloned and the environment lacked LangGraph, MCP and ChromaDB dependencies.
 
-## Repository structure
+## Known limitations and future work
 
-- `app/agents`: typed LangGraph state, nodes and graph.
-- `app/mcp`: synthetic tool registry, MCP server and client.
-- `app/rag`: extraction, chunking, local embeddings and ChromaDB.
-- `app/knowledge_graph`: RDF graph and SPARQL.
-- `app/api`: FastAPI routes and demo authentication.
-- `app/evaluation`: golden dataset and evaluation metrics.
-- `app/llm`: deterministic mock and optional Gemini adapter.
-- `data/`: synthetic sample data.
-- `tests/`: unit and integration tests.
-- `docs/`: architecture, API, MCP, RAG, security, evaluation and interview guides.
+1. LangGraph calls the local fixture tool registry, not the MCP client. Wire an authenticated MCP client adapter into the graph before claiming end-to-end agent-to-MCP integration.
+2. No real enterprise connector or live OAuth provider is configured.
+3. OAuth lacks provider-specific JWT/JWKS validation, scopes/roles, refresh-token rotation, revocation and a complete production CSRF strategy.
+4. Chroma retrieval uses a fixed demo distance threshold and test-only deterministic hash embeddings; compare real local embedding models and tune retrieval with reviewed data.
+5. No scanned-PDF OCR, tenant-aware document ACLs or production data deletion propagation.
+6. RDF/OWL reasoning, domain expert review, persistent LangGraph checkpoints, observability, load tests, deployment and operational runbooks remain future work.
 
-## Security and limitations
+This is an interview-ready educational reference project, **not a production-ready enterprise platform**.
 
-This is an educational reference implementation, not a production identity or enterprise integration platform. The demo token is not OAuth 2.0. Do not index real company or personal data. Before production use, add identity-provider token validation, tool scopes, tenant-aware ACL filtering, audit trails, rate limits, TLS, monitoring, secret rotation, OCR if needed, and operational tests.
+## Qualcomm role alignment
 
-## Interview preparation
-
-See [INTERVIEW_QA.md](docs/INTERVIEW_QA.md) for design explanations and candid limitations. [EXAMPLE_LOGS.md](docs/EXAMPLE_LOGS.md) labels its output as representative rather than a captured test transcript.
+See [Job ID 3099872 gap analysis](docs/QUALCOMM_ROLE_GAP_ANALYSIS.md) and [interview questions](docs/INTERVIEW_QA.md). The project demonstrates relevant implementation patterns; it does not substitute for production integration or domain-expert collaboration.
 
 ## License
 
