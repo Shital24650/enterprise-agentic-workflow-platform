@@ -2,7 +2,7 @@
 from __future__ import annotations
 
 from app.agents.state import WorkflowState
-from app.llm.mock import DeterministicMockLLM
+from app.llm.factory import get_llm
 from app.mcp.tools import TOOL_REGISTRY
 
 TOOL_BY_INTENT = {
@@ -69,7 +69,7 @@ def invoke_tool(state: WorkflowState) -> dict[str, object]:
 
 
 def generate_answer(state: WorkflowState) -> dict[str, object]:
-    response = DeterministicMockLLM().generate(state["query"], state.get("context", ""))
+    response = get_llm().generate(state["query"], state.get("context", ""))
     status = "completed" if state.get("context") else "completed_without_evidence"
     return {
         "answer": response.text,
