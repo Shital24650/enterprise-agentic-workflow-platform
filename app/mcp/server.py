@@ -21,6 +21,7 @@ def _traced_call(operation: str, function, query: str):
     with trace_span("mcp.server", operation):
         return function(query)
 
+
 mcp = FastMCP("enterprise-workflow-demo")
 
 
