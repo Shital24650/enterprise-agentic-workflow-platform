@@ -35,7 +35,7 @@ def classify_intent(state: WorkflowState) -> dict[str, object]:
         intent = "ticket_search"
     elif any(word in query for word in ("document", "playbook", "standard", "guide")):
         intent = "document_search"
-    elif any(
+    elif "work from home" in query or any(
         word in query
         for word in ("policy", "leave", "holiday", "remote", "expense", "reimburse")
     ):
