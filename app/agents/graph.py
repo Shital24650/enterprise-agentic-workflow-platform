@@ -9,6 +9,7 @@ from app.agents.nodes import (
     classify_intent,
     generate_answer,
     invoke_tool,
+    route_after_classification,
     route_after_tool,
     route_after_validation,
     validate_request,
@@ -29,7 +30,11 @@ def build_workflow():
         route_after_validation,
         {"classify": "classify", "end": END},
     )
-    graph.add_edge("classify", "invoke_tool")
+    graph.add_conditional_edges(
+        "classify",
+        route_after_classification,
+        {"invoke": "invoke_tool", "end": END},
+    )
     graph.add_conditional_edges(
         "invoke_tool",
         route_after_tool,
@@ -49,6 +54,8 @@ def run_workflow(
     max_steps: int = 8,
 ) -> WorkflowState:
     """Run one request with explicit initial state and a LangGraph recursion guard."""
+    if not 1 <= max_steps <= 20:
+        raise ValueError("max_steps must be between 1 and 20")
     initial: WorkflowState = {
         "request_id": request_id or str(uuid4()),
         "query": query,
