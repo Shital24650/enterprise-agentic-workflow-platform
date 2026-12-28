@@ -14,6 +14,16 @@ class Settings(BaseSettings):
     app_env: str = "development"
     auth_mode: str = "demo"
     demo_bearer_token: SecretStr = Field(default=SecretStr("change-me-locally"))
+    oauth_client_id: str | None = None
+    oauth_client_secret: SecretStr | None = None
+    oauth_authorization_url: str | None = None
+    oauth_token_url: str | None = None
+    oauth_userinfo_url: str | None = None
+    oauth_redirect_uri: str | None = None
+    oauth_scope: str = "openid profile"
+    oauth_state_secret: SecretStr | None = None
+    oauth_cookie_secure: bool = True
+    oauth_timeout_seconds: float = Field(default=10.0, gt=0, le=60)
     llm_provider: str = "mock"
     gemini_api_key: SecretStr | None = None
     gemini_model: str = "gemini-2.0-flash"
