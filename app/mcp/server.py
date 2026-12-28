@@ -13,6 +13,7 @@ from app.observability import (
     request_id_var,
     span_id_var,
     trace_id_var,
+    configure_logging,
     trace_span,
 )
 
@@ -44,6 +45,7 @@ def search_tickets(query: str) -> list[dict[str, str]]:
 
 
 if __name__ == "__main__":
+    configure_logging(os.getenv("LOG_LEVEL", "INFO"))
     request_id_var.set(os.getenv("AGENT_REQUEST_ID", "-"))
     trace_id_var.set(os.getenv("AGENT_TRACE_ID", "-"))
     parent_id = os.getenv("AGENT_PARENT_SPAN_ID", "-")
