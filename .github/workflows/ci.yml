@@ -70,6 +70,44 @@ jobs:
             coverage.xml
           if-no-files-found: warn
 
+  load-test:
+    needs: quality
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Install application
+        run: python -m pip install .
+      - name: Run synthetic API load test
+        env:
+          AUTH_MODE: demo
+          DEMO_BEARER_TOKEN: ci-only-load-test-token
+          LLM_PROVIDER: mock
+          CHROMA_PERSIST_DIR: ${{ runner.temp }}/chroma-loadtest
+        run: |
+          uvicorn app.main:app --host 127.0.0.1 --port 8000 > server.log 2>&1 &
+          server_pid=$!
+          trap 'kill "$server_pid" 2>/dev/null || true' EXIT
+          for attempt in $(seq 1 30); do
+            if curl --fail --silent http://127.0.0.1:8000/ready; then
+              break
+            fi
+            sleep 1
+          done
+          curl --fail http://127.0.0.1:8000/ready
+          python -m app.loadtest --requests 100 --concurrency 10 --warmup 5 --output loadtest-results.json
+          python -c 'import json,sys; r=json.load(open("loadtest-results.json")); sys.exit(1 if r["failure_count"] else 0)'
+      - name: Upload load-test results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: synthetic-load-test-python-3.11
+          path: loadtest-results.json
+          if-no-files-found: warn
+
   container-build:
     needs: quality
     runs-on: ubuntu-latest

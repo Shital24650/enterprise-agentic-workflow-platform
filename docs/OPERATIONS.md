@@ -19,7 +19,7 @@ export DEMO_BEARER_TOKEN='your-local-secret'
 python -m app.loadtest --base-url http://127.0.0.1:8000 --requests 200 --concurrency 10 --timeout 10 --output loadtest-results.json
 ```
 
-The workload is versioned as `synthetic_policy_document_ticket_v1` and cycles through four fixed policy/document/ticket queries. The report includes request count, wall-clock duration, throughput, mean/p50/p95/p99/max latency, HTTP status counts, failure count and failure rate. Run the same request count, concurrency, timeout, machine, Python version and application configuration when comparing revisions. Do not compare results across different hardware or with optional hosted LLMs as if they were equivalent. The result file is generated locally and should not be committed unless it is a clearly labeled, reproducible measurement with environment metadata.
+The workload is versioned as `synthetic_policy_document_ticket_v1` and cycles through four fixed policy/document/ticket queries. The report includes request count, wall-clock duration, throughput, mean/p50/p95/p99/max latency, HTTP status counts, failure count and failure rate. Run the same request count, concurrency, timeout, machine, Python version and application configuration when comparing revisions. Do not compare results across different hardware or with optional hosted LLMs as if they were equivalent. The result file is generated locally and should not be committed unless it is a clearly labeled, reproducible measurement with environment metadata. CI runs a 100-request/10-concurrent smoke workload on a GitHub-hosted runner and uploads its JSON result artifact; those runner measurements are not a production capacity benchmark.
 
 ## Container deployment
 

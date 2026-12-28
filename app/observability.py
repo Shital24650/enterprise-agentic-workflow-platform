@@ -7,8 +7,8 @@ import logging
 import threading
 import time
 from collections import defaultdict, deque
+from collections.abc import Iterator
 from contextlib import contextmanager
-from typing import Iterator
 from uuid import uuid4
 
 request_id_var: contextvars.ContextVar[str] = contextvars.ContextVar("request_id", default="-")
@@ -70,6 +70,7 @@ class OperationalMetrics:
             for key, samples in self._latencies.items():
                 ordered = sorted(samples)
                 count = len(ordered)
+                p95_index = min(count - 1, int(count * 0.95))
                 latencies.append({
                     "name": key[0],
                     "labels": dict(key[1]),
@@ -77,7 +78,7 @@ class OperationalMetrics:
                     "sum_seconds": round(sum(ordered), 6),
                     "max_seconds": round(ordered[-1], 6) if ordered else 0.0,
                     "p50_seconds": round(ordered[(count - 1) // 2], 6) if ordered else 0.0,
-                    "p95_seconds": round(ordered[min(count - 1, int(count * 0.95))], 6) if ordered else 0.0,
+                    "p95_seconds": round(ordered[p95_index], 6) if ordered else 0.0,
                 })
         return {"counters": counters, "latencies": latencies}
 
@@ -109,8 +110,12 @@ def trace_span(component: str, operation: str) -> Iterator[None]:
         raise
     finally:
         elapsed = time.perf_counter() - started
-        metrics.increment("operation_total", component=component, operation=operation, status=outcome)
-        metrics.observe("operation_duration_seconds", elapsed, component=component, operation=operation)
+        metrics.increment(
+            "operation_total", component=component, operation=operation, status=outcome
+        )
+        metrics.observe(
+            "operation_duration_seconds", elapsed, component=component, operation=operation
+        )
         logger.info(
             "span.finished",
             extra={

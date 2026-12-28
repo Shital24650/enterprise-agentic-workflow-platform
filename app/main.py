@@ -38,7 +38,9 @@ async def operational_middleware(request: Request, call_next):
         status = str(response.status_code) if response is not None else "500"
         route = getattr(request.scope.get("route"), "path", "unmatched")
         metrics.increment("http_requests_total", route=route, status=status, method=request.method)
-        metrics.observe("http_request_duration_seconds", elapsed, route=route, method=request.method)
+        metrics.observe(
+            "http_request_duration_seconds", elapsed, route=route, method=request.method
+        )
         logger.info(
             "http.request.finished",
             extra={

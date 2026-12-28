@@ -58,7 +58,9 @@ def run_load_test(
     warmup: int = 5,
 ) -> dict[str, object]:
     if requests < 1 or concurrency < 1 or timeout <= 0 or warmup < 0:
-        raise ValueError("requests, concurrency and timeout must be positive; warmup cannot be negative")
+        raise ValueError(
+            "requests, concurrency and timeout must be positive; warmup cannot be negative"
+        )
     warmup_statuses = [
         request_once(base_url, token, WORKLOAD[index % len(WORKLOAD)], timeout)[1]
         for index in range(warmup)
@@ -68,7 +70,9 @@ def run_load_test(
     started = time.perf_counter()
     with concurrent.futures.ThreadPoolExecutor(max_workers=concurrency) as pool:
         futures = [
-            pool.submit(request_once, base_url, token, WORKLOAD[index % len(WORKLOAD)], timeout)
+            pool.submit(
+                request_once, base_url, token, WORKLOAD[index % len(WORKLOAD)], timeout
+            )
             for index in range(requests)
         ]
         for future in concurrent.futures.as_completed(futures):
@@ -100,7 +104,10 @@ def run_load_test(
 
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--base-url", default=os.getenv("LOADTEST_BASE_URL", "http://127.0.0.1:8000"))
+    parser.add_argument(
+        "--base-url",
+        default=os.getenv("LOADTEST_BASE_URL", "http://127.0.0.1:8000"),
+    )
     parser.add_argument("--token", default=os.getenv("DEMO_BEARER_TOKEN", ""))
     parser.add_argument("--requests", type=int, default=100)
     parser.add_argument("--concurrency", type=int, default=10)
