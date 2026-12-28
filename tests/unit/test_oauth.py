@@ -144,7 +144,7 @@ def test_oauth_token_exchange_uses_pkce_verifier_and_userinfo(monkeypatch) -> No
             assert request.content
             return httpx.Response(
                 200,
-                json={"access_token": "opaque-token", "token_type": "Bearer", "expires_in": 1200},
+                json={"access_token": "opaque-token", "token_type": "Bearer", "expires_in": 30},
             )
         assert request.headers["Authorization"] == "Bearer opaque-token"
         return httpx.Response(200, json={"sub": "user-42"})
@@ -159,6 +159,7 @@ def test_oauth_token_exchange_uses_pkce_verifier_and_userinfo(monkeypatch) -> No
     result = asyncio.run(_exchange_code("one-time-code", "pkce-verifier", settings))
     assert result["subject"] == "user-42"
     assert result["access_token"] == "opaque-token"
+    assert result["expires_in"] == 30
     assert len(requests) == 2
     assert b"code_verifier=pkce-verifier" in requests[0].content
 
@@ -214,3 +215,24 @@ def test_oauth_protected_workflow_rejects_expired_token(monkeypatch) -> None:
         json={"query": "remote work policy"},
     )
     assert response.status_code == 401
+
+
+
+def test_oauth_token_exchange_rejects_nonpositive_expiry(monkeypatch) -> None:
+    settings = configured_settings()
+
+    def handler(request):
+        return httpx.Response(
+            200,
+            json={"access_token": "opaque-token", "token_type": "Bearer", "expires_in": 0},
+        )
+
+    transport = httpx.MockTransport(handler)
+    real_client = httpx.AsyncClient
+    monkeypatch.setattr(
+        oauth.httpx,
+        "AsyncClient",
+        lambda timeout: real_client(transport=transport, timeout=timeout),
+    )
+    with pytest.raises(HTTPException, match="invalid token expiry"):
+        asyncio.run(_exchange_code("one-time-code", "pkce-verifier", settings))

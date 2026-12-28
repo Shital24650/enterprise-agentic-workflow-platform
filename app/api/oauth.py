@@ -144,6 +144,19 @@ async def _exchange_code(code: str, verifier: str, settings: Settings) -> dict[s
                     status_code=502,
                     detail="OAuth provider returned an invalid token",
                 )
+            raw_expiry = token_payload.get("expires_in", 3600)
+            try:
+                expires_in = int(raw_expiry)
+            except (TypeError, ValueError) as exc:
+                raise HTTPException(
+                    status_code=502,
+                    detail="OAuth provider returned an invalid token expiry",
+                ) from exc
+            if isinstance(raw_expiry, bool) or expires_in <= 0:
+                raise HTTPException(
+                    status_code=502,
+                    detail="OAuth provider returned an invalid token expiry",
+                )
             user_response = await client.get(
                 userinfo_url,
                 headers={"Authorization": f"Bearer {access_token}"},
@@ -154,7 +167,7 @@ async def _exchange_code(code: str, verifier: str, settings: Settings) -> dict[s
                 raise HTTPException(status_code=502, detail="OAuth userinfo response is invalid")
             return {
                 "access_token": access_token,
-                "expires_in": max(60, min(int(token_payload.get("expires_in", 3600)), 86400)),
+                "expires_in": min(expires_in, 86400),
                 "subject": str(user["sub"]),
             }
     except httpx.TimeoutException as exc:
