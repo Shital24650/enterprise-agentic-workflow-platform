@@ -26,11 +26,15 @@ pytest -s -ra --cov=app --cov-report=term-missing
 The suite covers:
 - Mock provider behavior and LLM provider selection.
 - LangGraph routing, RAG source propagation, empty/error fallback, retry and execution limits.
-- MCP stdio startup, tool discovery, schema validation, invocation, invalid arguments, protocol errors and timeouts.
+- MCP stdio startup, tool discovery, input/output schema validation, malformed responses, server unavailable, invocation, protocol errors and timeouts.
+- LangGraph-to-MCP real subprocess round trip, bounded retry, deterministic local fallback and explicit offline mode.
+- RDF/SPARQL department lookup through LangGraph, unknown entity handling and invalid ontology fact rejection.
 - OAuth PKCE challenge/state, code exchange, userinfo validation, HttpOnly/Secure cookie behavior, expiry validation, expired/missing token rejection and fail-closed configuration.
 - RDF/SPARQL, API validation/authentication, RAG extraction/chunking, ChromaDB retrieval and golden evaluation.
-- Structured JSON formatting, trace-span success/failure accounting, request correlation IDs, readiness and metrics endpoints.
-- Deterministic load-test workload and percentile calculation helpers.
+- Structured JSON formatting, nested trace-span success/failure accounting, optional OTLP disabled/exporter-failure behavior, OAuth spans, request correlation IDs, readiness and metrics endpoints.
+- Metric name/label allowlists, dynamic label normalization, cardinality limits and dropped-sample accounting.
+- Deterministic load-test workload, configurable duration/concurrency, percentile calculations, timeout/failure reporting and runtime metadata.
+- Compose deployment smoke and fault-injected rollback control-flow script.
 
 ## Latest measured CI results
 
