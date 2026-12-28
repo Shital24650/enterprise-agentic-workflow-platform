@@ -3,6 +3,7 @@ import pytest
 from fastapi.testclient import TestClient
 from pydantic import SecretStr
 
+from app.agents import nodes
 from app.api import auth
 from app.config import get_settings
 from app.main import app
@@ -12,7 +13,7 @@ client = TestClient(app)
 
 @pytest.fixture(autouse=True)
 def configure_test_bearer(monkeypatch):
-    """Use an explicit test-only token; never depend on a repository default secret."""
+    """Use an explicit test token and isolate persistent Chroma state."""
     monkeypatch.setattr(
         auth,
         "get_settings",
@@ -20,6 +21,12 @@ def configure_test_bearer(monkeypatch):
             update={"demo_bearer_token": SecretStr("test-only-token")}
         ),
     )
+
+    class EmptyRAG:
+        def search(self, query: str, *, top_k: int = 4):
+            return []
+
+    monkeypatch.setattr(nodes, "get_rag_pipeline", lambda: EmptyRAG())
 
 
 def test_health_endpoint_is_public() -> None:
