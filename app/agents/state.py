@@ -18,3 +18,4 @@ class WorkflowState(TypedDict):
     attempts: NotRequired[int]
     max_steps: NotRequired[int]
     result: NotRequired[dict[str, object]]
+    rag_documents: NotRequired[list[dict[str, object]]]
