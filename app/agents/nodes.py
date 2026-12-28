@@ -90,8 +90,10 @@ def route_after_validation(state: WorkflowState) -> str:
 
 
 def route_after_tool(state: WorkflowState) -> str:
-    if state["status"] == "tool_error" and state.get("attempts", 0) < 2:
-        return "retry"
+    if state["status"] == "tool_error":
+        return "retry" if state.get("attempts", 0) < 2 else "end"
+    if state["status"] == "failed":
+        return "end"
     return "answer"
 
 
