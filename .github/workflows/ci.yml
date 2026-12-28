@@ -10,6 +10,8 @@ on:
       - "data/**"
       - "pyproject.toml"
       - ".env.example"
+      - "README.md"
+      - "docs/**"
   pull_request:
     branches: [main]
     paths:
