@@ -71,8 +71,7 @@ def test_authorize_redirect_uses_pkce_s256_and_state_cookie(monkeypatch) -> None
 
 def test_callback_rejects_state_mismatch_before_token_exchange(monkeypatch) -> None:
     monkeypatch.setattr(oauth, "get_settings", configured_settings)
-    response = client.get("/oauth/authorize", follow_redirects=False)
-    cookie = response.cookies.get(STATE_COOKIE)
+    client.get("/oauth/authorize", follow_redirects=False)
     response = client.get("/oauth/callback?code=fake-code&state=attacker-state")
     assert response.status_code == 400
     assert response.json()["detail"] == "OAuth state mismatch"
