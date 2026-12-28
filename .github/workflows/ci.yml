@@ -98,14 +98,17 @@ jobs:
             sleep 1
           done
           curl --fail http://127.0.0.1:8000/ready
-          python -m app.loadtest --requests 100 --concurrency 10 --warmup 5 --output loadtest-results.json
-          python -c 'import json,sys; r=json.load(open("loadtest-results.json")); sys.exit(1 if r["failure_count"] else 0)'
+          python -m app.loadtest --profile smoke --requests 100 --concurrency 10 --warmup 5 --output loadtest-results.json
+          python -m app.loadtest --profile stress --duration-seconds 10 --concurrency 5 --warmup 0 --output stress-loadtest-results.json
+          python -c 'import json,sys; results=[json.load(open(p)) for p in ("loadtest-results.json","stress-loadtest-results.json")]; sys.exit(1 if any(r["failure_count"] for r in results) else 0)'
       - name: Upload load-test results
         if: always()
         uses: actions/upload-artifact@v4
         with:
           name: synthetic-load-test-python-3.11
-          path: loadtest-results.json
+          path: |
+            loadtest-results.json
+            stress-loadtest-results.json
           if-no-files-found: warn
 
   container-build:
@@ -127,6 +130,7 @@ jobs:
           export DEMO_BEARER_TOKEN="$(python -c 'import secrets; print(secrets.token_urlsafe(32))')"
           trap 'docker compose down -v || true' EXIT
           sh scripts/deploy_compose.sh
+          sh scripts/test_deploy_rollback.sh
           curl --fail --silent --show-error \
             -H "Authorization: Bearer $DEMO_BEARER_TOKEN" \
             -H "Content-Type: application/json" \

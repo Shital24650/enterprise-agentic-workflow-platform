@@ -35,3 +35,13 @@ def test_metrics_endpoint_returns_snapshot() -> None:
     assert response.status_code == 200
     assert "counters" in response.json()
     assert "latencies" in response.json()
+
+
+def test_request_and_trace_ids_are_preserved_in_response_headers() -> None:
+    response = client.get(
+        "/health",
+        headers={"X-Request-ID": "client-request-42", "X-Trace-ID": "client-trace-42"},
+    )
+    assert response.status_code == 200
+    assert response.headers["X-Request-ID"] == "client-request-42"
+    assert response.headers["X-Trace-ID"] == "client-trace-42"

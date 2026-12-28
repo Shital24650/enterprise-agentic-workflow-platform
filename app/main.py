@@ -12,11 +12,19 @@ from app.agents.nodes import get_rag_pipeline
 from app.api.oauth import router as oauth_router
 from app.api.routes import router
 from app.config import get_settings
-from app.observability import configure_logging, logger, metrics, request_id_var, trace_id_var
+from app.observability import (
+    configure_logging,
+    configure_otel,
+    logger,
+    metrics,
+    request_id_var,
+    trace_id_var,
+)
 
 settings = get_settings()
 configure_logging(settings.log_level)
-app = FastAPI(title=settings.app_name, version="0.4.0")
+configure_otel(settings.otel_enabled, settings.otel_otlp_endpoint, settings.otel_service_name)
+app = FastAPI(title=settings.app_name, version="0.5.0")
 app.include_router(router)
 app.include_router(oauth_router)
 
@@ -26,7 +34,12 @@ async def operational_middleware(request: Request, call_next):
     """Attach correlation IDs and record request latency/status."""
     supplied = request.headers.get("X-Request-ID", "")
     request_id = supplied if re.fullmatch(r"[A-Za-z0-9_.-]{1,128}", supplied) else str(uuid4())
-    trace_id = str(uuid4())
+    supplied_trace = request.headers.get("X-Trace-ID", "")
+    trace_id = (
+        supplied_trace
+        if re.fullmatch(r"[A-Za-z0-9_.-]{1,128}", supplied_trace)
+        else str(uuid4())
+    )
     request.state.request_id = request_id
     request_token = request_id_var.set(request_id)
     trace_token = trace_id_var.set(trace_id)
@@ -81,5 +94,5 @@ def readiness():
 
 @app.get("/metrics", tags=["system"])
 def operational_metrics() -> dict[str, object]:
-    """Return process-local request and component metric aggregates."""
+    """Return process-local counters and bounded latency aggregates."""
     return metrics.snapshot()

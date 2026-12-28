@@ -21,13 +21,13 @@ uvicorn app.main:app --reload
 | `GET /ready` | Readiness | Opens/queries the local Chroma store; returns 503 if the dependency check fails. An empty index is a valid ready state. |
 | `GET /metrics` | Operational metrics | Returns JSON counters and bounded latency aggregates for HTTP requests and traced operations. |
 
-The metrics registry is process-local and resets on restart. It is not a Prometheus exposition endpoint, does not aggregate across workers and is not a substitute for a shared metrics backend. The endpoint is unauthenticated; restrict it to trusted networks or block it at the reverse proxy when exposing the service remotely.
+The metrics registry is process-local and resets on restart. Metric names/label keys are allowlisted, dynamic label values are normalized and the registry caps series cardinality. It is not a Prometheus exposition endpoint, does not aggregate across workers and is not a substitute for a shared metrics backend. Do not use request IDs, trace IDs, user prompts or identity values as metric labels. The endpoint is unauthenticated; restrict it to trusted networks or block it at the reverse proxy when exposing the service remotely.
 
 ## Request correlation
 
 The middleware accepts a valid `X-Request-ID` header or generates one when it is absent/invalid. It returns the request ID in the `X-Request-ID` response header and includes it in the workflow response body. Each request also receives an `X-Trace-ID` response header. JSON logs correlate HTTP completion with LangGraph workflow/node spans and nested RAG/MCP spans using those identifiers.
 
-The implementation records span start/end, duration and success/error outcomes. It does not currently export OTLP traces. User prompts, document contents, OAuth codes and bearer tokens are not span attributes.
+The implementation records span start/end, duration and success/error outcomes across LangGraph, RAG, MCP client/server, RDF/SPARQL and OAuth operations. The MCP subprocess inherits request/trace/parent-span identifiers for correlated structured logs. Optional OTLP/HTTP export is available with `pip install -e ".[observability]"`, `OTEL_ENABLED=true`, and `OTEL_OTLP_ENDPOINT` (for example `http://localhost:4318/v1/traces`). It is disabled by default and exporter initialization failure does not stop the API. User prompts, document contents, OAuth codes and bearer tokens are not span attributes.
 
 ## Run a workflow in demo mode
 

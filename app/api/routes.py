@@ -24,6 +24,7 @@ class WorkflowResponse(BaseModel):
     answer: str
     sources: list[str]
     mode: str
+    execution_mode: str = "unknown"
     status: str
 
 
@@ -38,6 +39,7 @@ def execute_workflow(
         payload.query,
         request_id=getattr(request.state, "request_id", None),
         max_steps=get_settings().max_agent_steps,
+        enable_mcp=get_settings().mcp_enabled,
     )
     if state.get("result") is None:
         return {
@@ -47,6 +49,7 @@ def execute_workflow(
             "answer": state.get("answer", ""),
             "sources": [],
             "mode": "deterministic_mock",
+            "execution_mode": state.get("execution_mode", "unknown"),
             "status": state["status"],
         }
     return state["result"]

@@ -31,6 +31,11 @@ class Settings(BaseSettings):
     chroma_persist_dir: str = "./chroma_db"
     embedding_model: str = "sentence-transformers/all-MiniLM-L6-v2"
     max_agent_steps: int = Field(default=8, ge=1, le=20)
+    mcp_enabled: bool = True
+    mcp_timeout_seconds: float = Field(default=15.0, gt=0, le=60)
+    otel_enabled: bool = False
+    otel_otlp_endpoint: str | None = None
+    otel_service_name: str = "enterprise-agentic-workflow"
 
 
 @lru_cache

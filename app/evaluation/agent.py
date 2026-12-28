@@ -7,7 +7,7 @@ from app.agents.graph import run_workflow
 
 
 def evaluate_agent(cases: Sequence[dict[str, str]]) -> dict[str, float | int]:
-    """Evaluate labeled queries using the deterministic local workflow."""
+    """Evaluate labeled queries in deterministic local mode, independent of MCP uptime."""
     if not cases:
         return {
             "examples": 0,
@@ -23,6 +23,7 @@ def evaluate_agent(cases: Sequence[dict[str, str]]) -> dict[str, float | int]:
             case["query"],
             request_id=f"eval-{index:03d}",
             enable_rag=False,
+            enable_mcp=False,
         )
         correct_tools += result.get("selected_tool") == case["expected_tool"]
         has_expected_source = case["expected_source"] in result.get("sources", [])

@@ -10,6 +10,7 @@ import base64
 import hashlib
 import hmac
 import secrets
+from functools import wraps
 from typing import Any
 from urllib.parse import urlencode
 
@@ -19,8 +20,22 @@ from itsdangerous import BadSignature, SignatureExpired, URLSafeTimedSerializer
 from starlette.responses import RedirectResponse
 
 from app.config import Settings, get_settings
+from app.observability import trace_span
 
 router = APIRouter(prefix="/oauth", tags=["oauth"])
+
+
+def _traced(operation: str):
+    """Trace an async OAuth operation without recording credentials or payloads."""
+    def decorate(function):
+        @wraps(function)
+        async def wrapped(*args, **kwargs):
+            with trace_span("oauth", operation):
+                return await function(*args, **kwargs)
+        return wrapped
+    return decorate
+
+
 STATE_COOKIE = "oauth_pkce_state"
 ACCESS_COOKIE = "oauth_access_token"
 STATE_MAX_AGE_SECONDS = 600
@@ -80,6 +95,7 @@ def _read_state_cookie(settings: Settings, cookie: str) -> dict[str, str]:
 
 
 @router.get("/authorize")
+@_traced("authorize")
 async def authorize() -> RedirectResponse:
     """Begin Authorization Code flow with PKCE S256."""
     settings = get_settings()
@@ -108,6 +124,7 @@ async def authorize() -> RedirectResponse:
     return response
 
 
+@_traced("token.exchange")
 async def _exchange_code(code: str, verifier: str, settings: Settings) -> dict[str, Any]:
     """Exchange an authorization code; provider credentials never enter logs or output."""
     client_id, _, token_url, userinfo_url, redirect_uri = _required_settings(settings)
@@ -183,6 +200,7 @@ async def _exchange_code(code: str, verifier: str, settings: Settings) -> dict[s
 
 
 @router.get("/callback")
+@_traced("callback")
 async def callback(
     request: Request,
     response: Response,
@@ -214,6 +232,7 @@ async def callback(
     return {"authenticated": True, "subject": token["subject"], "token_type": "Bearer"}
 
 
+@_traced("userinfo.verify")
 async def fetch_oauth_principal(access_token: str, settings: Settings) -> dict[str, str]:
     """Validate an opaque access token by asking the configured provider userinfo endpoint."""
     _, _, _, userinfo_url, _ = _required_settings(settings)
@@ -247,6 +266,7 @@ async def fetch_oauth_principal(access_token: str, settings: Settings) -> dict[s
 
 
 @router.get("/session")
+@_traced("session")
 async def session(request: Request) -> dict[str, str]:
     """Return the verified principal; never return the access token."""
     settings = get_settings()
@@ -257,6 +277,7 @@ async def session(request: Request) -> dict[str, str]:
 
 
 @router.post("/logout")
+@_traced("logout")
 async def logout(response: Response) -> dict[str, bool]:
     """Clear the local OAuth access-token cookie."""
     response.delete_cookie(ACCESS_COOKIE, path="/")

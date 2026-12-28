@@ -1,4 +1,4 @@
-"""Dependency-free structured tracing, JSON logging and in-process metrics."""
+"""Structured tracing, optional OpenTelemetry export and bounded process-local metrics."""
 from __future__ import annotations
 
 import contextvars
@@ -18,10 +18,39 @@ parent_span_id_var: contextvars.ContextVar[str] = contextvars.ContextVar(
     "parent_span_id", default="-"
 )
 logger = logging.getLogger("app")
+_otel_tracer = None
+
+ALLOWED_METRICS = {
+    "operation_total",
+    "operation_duration_seconds",
+    "http_requests_total",
+    "http_request_duration_seconds",
+}
+ALLOWED_LABEL_KEYS = {"component", "operation", "status", "route", "method"}
+LABEL_VALUES = {
+    "component": {
+        "http", "langgraph", "langgraph.node", "rag", "mcp", "mcp.server", "knowledge_graph",
+        "local_fallback", "oauth", "unit", "other",
+    },
+    "operation": {
+        "workflow.execute", "validate", "classify", "retrieve_rag", "retrieve_ontology",
+        "invoke_tool", "answer",
+        "retrieve", "client.discover_and_call", "workflow.tool.invoke", "tool.invoke",
+        "failure_case", "execute", "authorize", "token.exchange", "callback",
+        "userinfo.verify", "session", "logout", "server.search_documents",
+        "server.get_employee_policy", "server.search_tickets", "sparql.query", "other",
+    },
+    "status": {"ok", "error", "2xx", "3xx", "4xx", "5xx", "other"},
+    "route": {
+        "/health", "/ready", "/metrics", "/api/v1/workflow", "/oauth/authorize",
+        "/oauth/callback", "/oauth/session", "/oauth/logout", "unmatched", "other",
+    },
+    "method": {"GET", "POST", "PUT", "DELETE", "PATCH", "other"},
+}
 
 
 class JsonFormatter(logging.Formatter):
-    """Emit one JSON object per log record without serializing secret values."""
+    """Emit one JSON object per log record without serializing request payloads."""
 
     def format(self, record: logging.LogRecord) -> str:
         payload = {
@@ -39,32 +68,69 @@ class JsonFormatter(logging.Formatter):
             if value is not None:
                 payload[key] = value
         if record.exc_info:
-            payload["exception"] = self.formatException(record.exc_info)
+            payload["exception_type"] = record.exc_info[0].__name__
         return json.dumps(payload, separators=(",", ":"), default=str)
 
 
 class OperationalMetrics:
-    """Thread-safe counters and bounded latency samples with bounded label cardinality."""
+    """Thread-safe metrics with strict names, label keys, values and series limits."""
 
-    def __init__(self, sample_limit: int = 2048) -> None:
+    def __init__(self, sample_limit: int = 2048, max_series: int = 128) -> None:
+        if sample_limit < 1 or max_series < 1:
+            raise ValueError("sample_limit and max_series must be positive")
         self._lock = threading.Lock()
+        self._max_series = max_series
+        self._dropped_samples = 0
         self._counters: dict[tuple[str, tuple[tuple[str, str], ...]], int] = defaultdict(int)
         self._latencies: dict[
             tuple[str, tuple[tuple[str, str], ...]], deque[float]
         ] = defaultdict(lambda: deque(maxlen=sample_limit))
 
     @staticmethod
-    def _key(name: str, labels: dict[str, str] | None) -> tuple[str, tuple[tuple[str, str], ...]]:
-        safe = tuple(sorted((str(k), str(v)[:80]) for k, v in (labels or {}).items()))
-        return name, safe
+    def _normalize_labels(labels: dict[str, str] | None) -> tuple[tuple[str, str], ...]:
+        labels = labels or {}
+        unknown = set(labels) - ALLOWED_LABEL_KEYS
+        if unknown:
+            raise ValueError(f"unsupported metric labels: {', '.join(sorted(unknown))}")
+        normalized = []
+        for key, raw in labels.items():
+            value = str(raw)
+            if key == "status" and value.isdigit():
+                value = f"{value[0]}xx" if value[0] in "2345" else "other"
+            if key == "method":
+                value = value.upper()
+            if value not in LABEL_VALUES[key]:
+                value = "other"
+            normalized.append((key, value))
+        return tuple(sorted(normalized))
+
+    def _bounded_key(self, name: str, labels: dict[str, str] | None):
+        if name not in ALLOWED_METRICS:
+            raise ValueError(f"unsupported metric name: {name}")
+        key = (name, self._normalize_labels(labels))
+        all_keys = set(self._counters) | set(self._latencies)
+        metric_keys = {item for item in all_keys if item[0] == name}
+        if key not in metric_keys and len(metric_keys) >= self._max_series:
+            return None
+        return key
 
     def increment(self, name: str, value: int = 1, **labels: str) -> None:
+        if value < 0:
+            raise ValueError("counter increments must be non-negative")
         with self._lock:
-            self._counters[self._key(name, labels)] += value
+            key = self._bounded_key(name, labels)
+            if key is not None:
+                self._counters[key] += value
+            else:
+                self._dropped_samples += 1
 
     def observe(self, name: str, seconds: float, **labels: str) -> None:
         with self._lock:
-            self._latencies[self._key(name, labels)].append(max(0.0, seconds))
+            key = self._bounded_key(name, labels)
+            if key is not None:
+                self._latencies[key].append(max(0.0, seconds))
+            else:
+                self._dropped_samples += 1
 
     def snapshot(self) -> dict[str, object]:
         with self._lock:
@@ -86,10 +152,42 @@ class OperationalMetrics:
                     "p50_seconds": round(ordered[(count - 1) // 2], 6) if ordered else 0.0,
                     "p95_seconds": round(ordered[p95_index], 6) if ordered else 0.0,
                 })
-        return {"counters": counters, "latencies": latencies}
+            dropped_samples = self._dropped_samples
+        return {
+            "counters": counters,
+            "latencies": latencies,
+            "dropped_samples": dropped_samples,
+        }
 
 
 metrics = OperationalMetrics()
+
+
+def configure_otel(enabled: bool, endpoint: str | None, service_name: str) -> bool:
+    """Enable optional OTLP/HTTP export; remain functional if SDK/exporter is unavailable."""
+    global _otel_tracer
+    _otel_tracer = None
+    if not enabled:
+        return False
+    try:
+        from opentelemetry import trace
+        from opentelemetry.exporter.otlp.proto.http.trace_exporter import OTLPSpanExporter
+        from opentelemetry.sdk.resources import Resource
+        from opentelemetry.sdk.trace import TracerProvider
+        from opentelemetry.sdk.trace.export import BatchSpanProcessor
+
+        provider = TracerProvider(resource=Resource.create({"service.name": service_name}))
+        exporter = OTLPSpanExporter(endpoint=endpoint) if endpoint else OTLPSpanExporter()
+        provider.add_span_processor(BatchSpanProcessor(exporter))
+        trace.set_tracer_provider(provider)
+        _otel_tracer = trace.get_tracer("enterprise-agentic-workflow")
+        return True
+    except Exception as exc:
+        logger.warning(
+            "otel.exporter.disabled",
+            extra={"event": "otel.exporter.disabled", "status": type(exc).__name__},
+        )
+        return False
 
 
 @contextmanager
@@ -112,13 +210,25 @@ def trace_span(component: str, operation: str) -> Iterator[None]:
     }
     logger.info("span.started", extra={"event": "span.started", **fields})
     outcome = "ok"
+    otel_context = None
     try:
+        if _otel_tracer is not None:
+            otel_context = _otel_tracer.start_as_current_span(operation)
+            otel_span = otel_context.__enter__()
+            otel_span.set_attribute("component", component)
+            otel_span.set_attribute("request.id", request_id_var.get())
+            otel_span.set_attribute("request.trace_id", trace_id_var.get())
         yield
-    except Exception:
+    except BaseException as exc:
         outcome = "error"
+        if otel_context is not None:
+            otel_context.__exit__(type(exc), exc, exc.__traceback__)
+            otel_context = None
         logger.exception("span.failed", extra={"event": "span.failed", **fields})
         raise
     finally:
+        if otel_context is not None:
+            otel_context.__exit__(None, None, None)
         elapsed = time.perf_counter() - started
         metrics.increment(
             "operation_total", component=component, operation=operation, status=outcome

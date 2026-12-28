@@ -20,3 +20,5 @@ class WorkflowState(TypedDict):
     result: NotRequired[dict[str, object]]
     rag_documents: NotRequired[list[dict[str, object]]]
     rag_enabled: NotRequired[bool]
+    mcp_enabled: NotRequired[bool]
+    execution_mode: NotRequired[str]

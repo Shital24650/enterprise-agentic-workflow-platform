@@ -8,16 +8,16 @@ A deterministic-first Python 3.11+ reference application demonstrating a LangGra
 
 | Capability | Implementation | Boundary |
 |---|---|---|
-| LangGraph workflow | Typed state, validation, intent routing, RAG node, fallback tool node, answer node, conditional edges, one retry and execution limit | Rule-based intent classifier |
+| LangGraph workflow | Typed state, validation, intent routing, Chroma RAG, RDF/SPARQL lookup, MCP tool node, bounded retry, local fallback and answer node | Rule-based intent classifier |
 | RAG | TXT/Markdown/PDF extraction, overlapping chunks, ChromaDB persistence, similarity retrieval and graph integration | CI injects deterministic vectors; real Sentence Transformer model is optional |
-| MCP | stdio server, three tools, client discovery, schema/allowlist checks, timeout and error tests | Synthetic data only; graph fallback uses shared local tool functions directly |
+| MCP | stdio server, three tools, graph-integrated discovery, input/output validation, bounded retry and timeout tests | Synthetic data only; local deterministic fallback after MCP failure |
 | Authentication | Demo bearer mode fails closed without configured secret; OAuth Authorization Code + PKCE S256 client | OAuth provider must be configured; no auth server, refresh/revocation or fine-grained scopes |
 | API | FastAPI liveness, readiness, metrics and authenticated workflow endpoints; OAuth routes | Local app; no hosted deployment |
-| Observability | JSON request logs, request/trace IDs, parent-linked LangGraph node/workflow, RAG and MCP spans, process-local counters and latency aggregates | In-process metrics; no OTLP exporter or shared multi-worker backend |
-| Load testing | Fixed synthetic workload with warm-up, concurrency control, latency percentiles, throughput and failure-rate output | CI runner smoke measurements are recorded in Operations; not production capacity data |
+| Observability | JSON request logs, request/trace IDs, parent-linked workflow/RAG/MCP/RDF/OAuth spans, bounded process-local metrics and optional OTLP/HTTP traces | In-process metrics; no shared multi-worker backend |
+| Load testing | Fixed synthetic workload with warm-up, concurrency, request-count and duration profiles, latency percentiles, throughput, timeout/failure rates and runtime metadata | CI smoke measurements are runner-specific, not production capacity data |
 | Deployment | Non-root Docker image, Compose health checks and local deploy/rollback helper | Local container path; no hosted deployment verified |
 | Evaluation | 20-case tool golden dataset; tool selection, completion and failure metrics; 3-case Chroma precision/recall regression | Small synthetic fixtures, not a production benchmark |
-| Knowledge graph | RDF employee/department/policy triples and SPARQL helpers | RDF module is not called by the main agent graph; no OWL reasoner |
+| Knowledge graph | RDF employee/department/policy triples queried by a LangGraph node for department questions | Synthetic RDF/SPARQL facts; no OWL reasoner |
 | CI/CD | GitHub Actions runs Ruff, pytest on Python 3.11/3.14, a synthetic API load test, Compose validation and a Docker image build | CI validation does not deploy to a hosted environment |
 
 ## Quick start
@@ -37,7 +37,7 @@ cp .env.example .env
 
 ### Demo authentication
 
-The repository intentionally has **no default working bearer token**. Set a private random token in your untracked `.env` file:
+The repository intentionally has **no default working bearer token**. Set a private random token in your untracked `.env` file. Set `MCP_ENABLED=false` to force local-only deterministic tool execution:
 
 ```dotenv
 AUTH_MODE=demo
@@ -85,7 +85,7 @@ The stdio server exposes synthetic document, policy and ticket tools:
 python -m app.mcp.server
 ```
 
-Use `app.mcp.client.discover_tools_and_call` from an async Python context to start the server, discover its tools and invoke one. See [MCP integration](docs/MCP_INTEGRATION.md). The LangGraph fallback invokes the shared local synthetic tool registry directly; it does not spawn a separate MCP process per graph request.
+Use `app.mcp.client.discover_tools_and_call` from an async Python context to start the server, discover its tools and invoke one. The LangGraph tool node now uses this MCP client by default, retries once, then falls back to the deterministic local registry. `MCP_ENABLED=false` or `run_workflow(..., enable_mcp=False)` selects local-only mode for offline evaluation. See [MCP integration](docs/MCP_INTEGRATION.md).
 
 ### RAG ingestion and local embeddings
 
@@ -106,7 +106,7 @@ print("chunks:", count)
 print(pipeline.search("remote work requirements"))
 ```
 
-For document and policy intents, the LangGraph workflow calls this Chroma-backed retrieval pipeline. Relevant chunks and source IDs are passed into answer generation. Empty or failed retrieval falls back to the synthetic tool registry. The first real embedding operation may download model weights; there is no paid embedding API.
+For document and policy intents, the LangGraph workflow calls this Chroma-backed retrieval pipeline. Relevant chunks and source IDs are passed into answer generation. Empty or failed retrieval routes to MCP tool execution; MCP failure after one retry falls back to the deterministic local registry. The first real embedding operation may download model weights; there is no paid embedding API.
 
 ### RDF/SPARQL
 
@@ -115,26 +115,28 @@ from app.knowledge_graph.graph import build_enterprise_graph, employees_by_depar
 
 graph = build_enterprise_graph()
 print(employees_by_department(graph, "Engineering"))
+
+# Department questions also route through the LangGraph RDF/SPARQL node.
 ```
 
 ## Verified CI results
 
-**Verified GitHub Actions run:** [Run #180 — CI](https://github.com/Shital24650/enterprise-agentic-workflow-platform/actions/runs/52243712917)  
-**Tested commit:** `33d11f1bdb0f4168e77dcf20647bd36c791687ba`  
-**Workflow conclusion:** success; both Python test jobs, synthetic load test, Compose validation and container image build completed successfully.
+**Verified GitHub Actions run:** [Run #52248777031 — all jobs passed](https://github.com/Shital24650/enterprise-agentic-workflow-platform/actions/runs/52248777031)  
+**Tested commit:** `d86b8dc106f16bf243d3011a172a6ba18750cfc2`  
+**Workflow conclusion:** success; Python 3.11/3.14 test jobs, smoke and duration-based load profiles, Compose validation, Docker build, ephemeral Compose health/readiness and authenticated MCP workflow smoke, and mocked rollback control-flow test all passed.
 
 | Python | Ruff | Tests | Skipped | Line coverage |
 |---|---:|---:|---:|---:|
-| 3.11.18 | Passed | 69 passed | 0 | 85% |
-| 3.14.11 | Passed | 69 passed | 0 | 84% |
+| 3.11.18 | Passed | 85 passed | 0 | 83% |
+| 3.14.11 | Passed | 85 passed | 0 | 83% |
 
-Python 3.14 reported one warning. JUnit and coverage reports were uploaded for both versions. The 20-case agent golden set and three-query deterministic RAG regression remain synthetic fixture evaluations, not production model-quality results.
+Python 3.14 reported one third-party ChromaDB deprecation warning. JUnit and coverage reports were uploaded for both versions. The 20-case synthetic agent evaluation reported tool-selection accuracy 1.00, task-completion rate 1.00 and failure rate 0.00. The three-query deterministic Chroma fixture reported precision 1.00 and recall 1.00. These are fixture regression scores, not production model-quality claims.
 
-The CI load-test job used the deterministic mock workflow, four fixed synthetic queries, 5 warm-up requests, then 100 measured requests at concurrency 10. It observed 172.871 requests/second, 56.603 ms mean latency, 74.666 ms p95 latency and zero failures on the GitHub-hosted runner. Full percentiles and environment details are recorded in [Operations](docs/OPERATIONS.md). This is a runner smoke measurement, not a production capacity claim.
+The CI load-test ran two profiles on a GitHub-hosted Linux x86_64 runner (Python 3.11.18, 4 reported CPUs). The 100-request smoke profile at concurrency 10 observed 5.765 requests/second, 1,706.747 ms mean latency, 2,155.540 ms p95 and zero failures. The 10-second duration profile at concurrency 5 completed 63 requests at 5.941 requests/second, 825.499 ms mean latency, 1,002.488 ms p95 and zero failures/timeouts. These results expose the overhead of starting a local MCP stdio subprocess per tool request; they are runner-specific measurements, not capacity claims. Full results are recorded in [Operations](docs/OPERATIONS.md).
 
-Artifacts: [Python 3.11 tests](https://github.com/Shital24650/enterprise-agentic-workflow-platform/actions/runs/52243712917/artifacts/18028198245), [Python 3.14 tests](https://github.com/Shital24650/enterprise-agentic-workflow-platform/actions/runs/52243712917/artifacts/18027524472), [synthetic load-test JSON](https://github.com/Shital24650/enterprise-agentic-workflow-platform/actions/runs/52243712917/artifacts/18029486803).
+Artifacts: [Python 3.11 JUnit/coverage](https://github.com/Shital24650/enterprise-agentic-workflow-platform/actions/runs/52248777031/artifacts/18030933058), [Python 3.14 JUnit/coverage](https://github.com/Shital24650/enterprise-agentic-workflow-platform/actions/runs/52248777031/artifacts/18030632620), [smoke and stress load-test JSON](https://github.com/Shital24650/enterprise-agentic-workflow-platform/actions/runs/52248777031/artifacts/18030787188).
 
-The load-test job generates its demo bearer token at runtime; no fixed credential is stored in the workflow. These results apply to the exact tested commit linked above. CI does not contact a real OAuth provider or enterprise API, and the Docker job builds an image without deploying it.
+The CI job creates its demo bearer token at runtime; no fixed credential is stored in source or artifacts. The container job verifies an ephemeral Compose deployment and synthetic MCP workflow request, not a hosted or persistent deployment. CI does not contact a real OAuth provider or enterprise API.
 
 ## Tests and evaluation
 
@@ -152,13 +154,15 @@ The CI workflow uploads a JUnit XML report and coverage XML. Do not quote a test
 
 ## Operations and load testing
 
-The application emits JSON logs and correlates requests with `X-Request-ID` and trace IDs. LangGraph workflow/node execution, RAG retrieval, MCP client operations and HTTP request completion emit trace-span lifecycle events. `/metrics` exposes process-local request/operation counters and latency aggregates; `/ready` checks local Chroma availability.
+The application emits JSON logs and correlates requests with `X-Request-ID` and trace IDs. LangGraph workflow/node execution, RAG retrieval, MCP client/server operations, RDF/SPARQL and OAuth operations emit trace-span lifecycle events. `/metrics` exposes allowlisted, cardinality-bounded process-local counters and latency aggregates; `/ready` checks local Chroma availability. Optional OTLP/HTTP export is enabled with `pip install -e ".[observability]"` and `OTEL_ENABLED=true`. For Compose images, set `INSTALL_OBSERVABILITY=true` at build time.
 
 Run a reproducible synthetic load profile after starting the API and exporting a private local bearer token:
 
 ```bash
 export DEMO_BEARER_TOKEN='your-local-secret'
-python -m app.loadtest --requests 200 --concurrency 10 --warmup 5 --output loadtest-results.json
+python -m app.loadtest --profile smoke --requests 200 --concurrency 10 --warmup 5 --output loadtest-results.json
+# Longer-duration stress profile (default 300 seconds):
+python -m app.loadtest --profile stress --concurrency 25 --warmup 10 --output stress-results.json
 ```
 
 The script reports observed throughput, mean/p50/p95/p99/max latency and HTTP failure rate. A measured CI runner smoke profile is recorded in [Operations](docs/OPERATIONS.md); it is not a production capacity benchmark.
@@ -185,12 +189,12 @@ flowchart TD
     E -->|Document or policy| F[Chroma RAG retrieval]
     F --> G{Relevant evidence?}
     G -->|Yes| I[Grounded answer]
-    G -->|No or error| H[Allowlisted synthetic tools]
-    E -->|Ticket| H
+    G -->|No or error| M[MCP discovery and invocation]
+    E -->|Ticket| M
+    M -->|Unavailable after bounded retry| H[Deterministic local tools]
     H --> I
     I --> J[Structured response + source IDs]
-    K[MCP stdio server/client] -. independent discovery and tool invocation .-> H
-    L[RDFLib + SPARQL] -. separately callable knowledge graph .-> J
+    N[RDFLib SPARQL department node] --> I
 ```
 
 ## Simulated, optional and unimplemented
@@ -199,7 +203,7 @@ flowchart TD
 
 **Optional:** Sentence Transformers local model weights (`.[embeddings]`) and Gemini (`.[gemini]` plus a user-supplied API key). Neither is required for CI or the mock workflow.
 
-**Not implemented:** real enterprise connectors, remote authenticated MCP transport, production OAuth/authorization server, refresh-token rotation, provider revocation, JWT signature validation, tenant-aware document ACLs, OWL reasoner, Temporal/Airflow orchestration, hosted production deployment, OTLP trace export and shared external monitoring.
+**Not implemented:** real enterprise connectors, remote authenticated MCP transport, production OAuth/authorization server, refresh-token rotation, provider revocation, JWT signature validation, tenant-aware document ACLs, OWL reasoner, Temporal/Airflow orchestration, hosted production deployment and shared external metrics backend.
 
 ## Known limitations and future improvements
 
@@ -208,7 +212,7 @@ flowchart TD
 - Add a real read-only enterprise connector in a sandbox, with scopes and audit events.
 - Add OWL ontology constraints/reasoning and integrate RDF retrieval only where graph relationships add value.
 - Harden OAuth with provider-specific issuer/audience/scope validation, refresh/revocation and production CSRF review.
-- Add tenant isolation, document ACL filtering, PII controls, rate limits, OTLP trace export, shared metrics, and hosted deployment automation.
+- Add tenant isolation, document ACL filtering, PII controls, rate limits, OpenTelemetry semantic conventions, shared metrics, and hosted deployment automation.
 - PDF extraction does not OCR scanned pages; chunking is character-based.
 
 ## Documentation
