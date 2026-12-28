@@ -4,6 +4,7 @@ import hashlib
 from urllib.parse import parse_qs, urlparse
 
 import pytest
+from fastapi import HTTPException
 from fastapi.testclient import TestClient
 from pydantic import SecretStr
 
@@ -106,7 +107,7 @@ def test_oauth_session_rejects_missing_cookie(monkeypatch) -> None:
 
 
 def test_state_cookie_rejects_tampering() -> None:
-    with pytest.raises(Exception):
+    with pytest.raises(HTTPException):
         _read_state_cookie(configured_settings(), "tampered-cookie")
 
 
@@ -184,7 +185,7 @@ def test_oauth_token_exchange_rejects_invalid_access_token(monkeypatch) -> None:
         "AsyncClient",
         lambda timeout: real_client(transport=transport, timeout=timeout),
     )
-    with pytest.raises(Exception) as exc:
+    with pytest.raises(HTTPException) as exc:
         asyncio.run(fetch_oauth_principal("expired-token", settings))
     assert getattr(exc.value, "status_code", None) == 401
 
