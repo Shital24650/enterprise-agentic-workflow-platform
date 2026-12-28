@@ -72,11 +72,16 @@ async def discover_tools_and_call(
     if not 0.1 <= timeout_seconds <= 60:
         raise ValueError("timeout_seconds must be between 0.1 and 60")
 
-    child_env = os.environ.copy()
+    child_env = {
+        key: os.environ[key]
+        for key in ("PATH", "PYTHONPATH", "SYSTEMROOT")
+        if key in os.environ
+    }
     child_env.update({
         "AGENT_REQUEST_ID": request_id_var.get(),
         "AGENT_TRACE_ID": trace_id_var.get(),
         "AGENT_PARENT_SPAN_ID": span_id_var.get(),
+        "LOG_LEVEL": os.getenv("LOG_LEVEL", "INFO"),
     })
     server = StdioServerParameters(
         command=sys.executable,
