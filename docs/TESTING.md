@@ -59,7 +59,7 @@ CI runs the 20-case tool-routing golden dataset and the 3-query Chroma retrieval
 
 These are controlled synthetic fixture regressions, not production model-quality scores. The RAG fixture uses deterministic token-hash vectors; it does not measure the optional Sentence Transformer model.
 
-No real OAuth provider or enterprise API is contacted by CI. The container-build job validates image construction; it does not deploy the image. Check the latest Actions run before quoting results for a newer commit.
+No real OAuth provider or enterprise API is contacted by CI. The container-build job builds the image and starts an ephemeral local Compose deployment for health/readiness and authenticated synthetic workflow smoke checks; it does not deploy to a hosted environment. Check the latest Actions run before quoting results for a newer commit.
 
 ## Operational test and load-test commands
 
