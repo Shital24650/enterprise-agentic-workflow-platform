@@ -69,7 +69,10 @@ For an actual API load test, start the application with deterministic mock mode 
 
 ```bash
 export DEMO_BEARER_TOKEN='your-local-secret'
-python -m app.loadtest --profile smoke --requests 200 --concurrency 10 --warmup 5 --output loadtest-results.json\n\n# Five-minute stress profile (adjust concurrency for the target host):\npython -m app.loadtest --profile stress --concurrency 25 --warmup 10 --output stress-results.json
+python -m app.loadtest --profile smoke --requests 200 --concurrency 10 --warmup 5 --output loadtest-results.json
+
+# Five-minute stress profile (adjust concurrency for the target host):
+python -m app.loadtest --profile stress --concurrency 25 --warmup 10 --output stress-results.json
 ```
 
 The report contains measured wall time, throughput, mean/p50/p95/p99/max latency, HTTP status counts and failure rate. Record CPU, memory, OS, Python version, commit SHA and configuration (never secret values) alongside any reported benchmark. CI runs a small 100-request synthetic smoke profile to catch functional failures. Its latency values are runner-specific and must not be used as capacity comparisons; use controlled target hardware for performance benchmarking.
