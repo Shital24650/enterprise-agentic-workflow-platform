@@ -73,10 +73,7 @@ def test_callback_rejects_state_mismatch_before_token_exchange(monkeypatch) -> N
     monkeypatch.setattr(oauth, "get_settings", configured_settings)
     response = client.get("/oauth/authorize", follow_redirects=False)
     cookie = response.cookies.get(STATE_COOKIE)
-    response = client.get(
-        "/oauth/callback?code=fake-code&state=attacker-state",
-        cookies={STATE_COOKIE: cookie},
-    )
+    response = client.get("/oauth/callback?code=fake-code&state=attacker-state")
     assert response.status_code == 400
     assert response.json()["detail"] == "OAuth state mismatch"
 
@@ -93,10 +90,7 @@ def test_callback_sets_httponly_cookie_and_never_returns_access_token(monkeypatc
     start = client.get("/oauth/authorize", follow_redirects=False)
     state_cookie = start.cookies.get(STATE_COOKIE)
     payload = _read_state_cookie(configured_settings(), state_cookie)
-    response = client.get(
-        f"/oauth/callback?code=one-time-code&state={payload['state']}",
-        cookies={STATE_COOKIE: state_cookie},
-    )
+    response = client.get(f"/oauth/callback?code=one-time-code&state={payload['state']}")
     assert response.status_code == 200
     assert response.json() == {
         "authenticated": True,
@@ -132,9 +126,9 @@ def test_oauth_protected_workflow_requires_verified_session(monkeypatch) -> None
     unauthorized = client.post("/api/v1/workflow", json={"query": "remote work policy"})
     assert unauthorized.status_code == 401
 
+    client.cookies.set(ACCESS_COOKIE, "valid-token")
     authorized = client.post(
         "/api/v1/workflow",
-        cookies={ACCESS_COOKIE: "valid-token"},
         json={"query": "remote work policy"},
     )
     assert authorized.status_code == 200
@@ -215,9 +209,9 @@ def test_oauth_protected_workflow_rejects_expired_token(monkeypatch) -> None:
         raise HTTPException(status_code=401, detail="OAuth access token is invalid or expired")
 
     monkeypatch.setattr(auth, "fetch_oauth_principal", reject_expired_token)
+    client.cookies.set(ACCESS_COOKIE, "expired-token")
     response = client.post(
         "/api/v1/workflow",
-        cookies={ACCESS_COOKIE: "expired-token"},
         json={"query": "remote work policy"},
     )
     assert response.status_code == 401
