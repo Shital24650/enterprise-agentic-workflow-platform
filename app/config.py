@@ -1,0 +1,28 @@
+"""Centralized, environment-driven application settings."""
+from functools import lru_cache
+
+from pydantic import Field, SecretStr
+from pydantic_settings import BaseSettings, SettingsConfigDict
+
+
+class Settings(BaseSettings):
+    """Runtime configuration; secrets are never embedded in source."""
+
+    model_config = SettingsConfigDict(env_file=".env", env_file_encoding="utf-8", extra="ignore")
+
+    app_name: str = "Enterprise Agentic Workflow Platform"
+    app_env: str = "development"
+    auth_mode: str = "demo"
+    demo_bearer_token: SecretStr = Field(default=SecretStr("change-me-locally"))
+    llm_provider: str = "mock"
+    gemini_api_key: SecretStr | None = None
+    gemini_model: str = "gemini-2.0-flash"
+    chroma_persist_dir: str = "./chroma_db"
+    embedding_model: str = "sentence-transformers/all-MiniLM-L6-v2"
+    max_agent_steps: int = Field(default=8, ge=1, le=20)
+
+
+@lru_cache
+def get_settings() -> Settings:
+    """Return cached application settings."""
+    return Settings()
