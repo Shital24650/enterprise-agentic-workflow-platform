@@ -1,10 +1,15 @@
 # API guide
 
-Start the development server:
+## Install and run
 
 ```bash
+python -m pip install -e ".[dev]"
 cp .env.example .env
-# Set a private DEMO_BEARER_TOKEN in .env before exposing the service.
+```
+
+For demo authentication, set a private `DEMO_BEARER_TOKEN` in `.env`. There is intentionally no default working token; the API returns 503 if demo auth is selected without a configured secret. Then start:
+
+```bash
 uvicorn app.main:app --reload
 ```
 
@@ -12,9 +17,9 @@ uvicorn app.main:app --reload
 
 `GET /health` is public and returns a simple process health response.
 
-## Run a workflow
+## Run a workflow in demo mode
 
-`POST /api/v1/workflow` requires an HTTP bearer token.
+`POST /api/v1/workflow` requires an HTTP bearer token when `AUTH_MODE=demo`.
 
 Request:
 
@@ -22,7 +27,7 @@ Request:
 {"query": "What is the remote work policy?"}
 ```
 
-Example curl:
+Example:
 
 ```bash
 curl -X POST http://127.0.0.1:8000/api/v1/workflow \
@@ -31,14 +36,11 @@ curl -X POST http://127.0.0.1:8000/api/v1/workflow \
   -d '{"query":"What is the remote work policy?"}'
 ```
 
-The response includes a request ID, intent, selected tool, answer, evidence source IDs, provider mode and status. The result is generated from synthetic fixture data. FastAPI also exposes interactive OpenAPI documentation at `/docs` while the development server is running.
-
-The shared bearer-token example is educational only. See [SECURITY.md](SECURITY.md) for OAuth 2.0 concepts and production hardening requirements.
-
+The response includes a request ID, intent, selected retrieval/tool path, answer, evidence source IDs, provider mode and status. The result is generated from synthetic fixture data. FastAPI exposes OpenAPI documentation at `/docs`.
 
 ## OAuth 2.0 Authorization Code + PKCE
 
-The app supports a configurable OAuth client when `AUTH_MODE=oauth` and provider variables are configured. Register `OAUTH_REDIRECT_URI` with the provider.
+Set `AUTH_MODE=oauth` and configure the provider variables in `.env`. Register the exact `OAUTH_REDIRECT_URI` with that provider.
 
 - `GET /oauth/authorize`: starts Authorization Code flow with PKCE S256.
 - `GET /oauth/callback`: validates state, exchanges the code, validates userinfo and sets an HttpOnly access-token cookie.
