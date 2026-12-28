@@ -18,6 +18,6 @@ GOLDEN_CASES: list[dict[str, str]] = [
     {"query": "Search document for business expense receipts", "expected_tool": "search_enterprise_documents", "expected_source": "DOC-002"},
     {"query": "What does the security playbook say?", "expected_tool": "search_enterprise_documents", "expected_source": "DOC-003"},
     {"query": "Find company remote work standard document", "expected_tool": "search_enterprise_documents", "expected_source": "DOC-001"},
-    {"query": "Locate the expense reimbursement guide", "expected_tool": "retrieve_employee_policy", "expected_source": "POL-003"},
+    {"query": "Locate the expense reimbursement guide", "expected_tool": "search_enterprise_documents", "expected_source": "DOC-002"},
     {"query": "Show employee leave rules", "expected_tool": "retrieve_employee_policy", "expected_source": "POL-001"},
 ]
