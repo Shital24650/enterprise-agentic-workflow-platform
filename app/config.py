@@ -13,7 +13,7 @@ class Settings(BaseSettings):
     app_name: str = "Enterprise Agentic Workflow Platform"
     app_env: str = "development"
     auth_mode: str = "demo"
-    demo_bearer_token: SecretStr = Field(default=SecretStr("change-me-locally"))
+    demo_bearer_token: SecretStr = Field(default=SecretStr(""))
     oauth_client_id: str | None = None
     oauth_client_secret: SecretStr | None = None
     oauth_authorization_url: str | None = None
