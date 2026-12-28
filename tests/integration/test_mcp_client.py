@@ -36,7 +36,7 @@ def test_mcp_client_rejects_invalid_timeout() -> None:
 
 def test_mcp_client_times_out_during_tool_invocation(monkeypatch) -> None:
     async def slow_call_tool(self, name, arguments=None, **kwargs):
-        await asyncio.sleep(1.2)
+        await asyncio.sleep(3.2)
 
     monkeypatch.setattr(client.ClientSession, "call_tool", slow_call_tool)
     with pytest.raises(TimeoutError, match="MCP operation exceeded"):
@@ -44,7 +44,7 @@ def test_mcp_client_times_out_during_tool_invocation(monkeypatch) -> None:
             discover_tools_and_call(
                 "search_documents",
                 "remote work",
-                timeout_seconds=1.0,
+                timeout_seconds=3.0,
             )
         )
 
