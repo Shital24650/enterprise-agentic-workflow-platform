@@ -2,8 +2,9 @@
 from __future__ import annotations
 
 import hmac
+from typing import Annotated
 
-from fastapi import HTTPException, status
+from fastapi import Depends, HTTPException, status
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 
 from app.config import get_settings
@@ -12,7 +13,7 @@ bearer_scheme = HTTPBearer(auto_error=False)
 
 
 def require_demo_bearer(
-    credentials: HTTPAuthorizationCredentials | None,
+    credentials: Annotated[HTTPAuthorizationCredentials | None, Depends(bearer_scheme)],
 ) -> dict[str, str]:
     """Validate the configured demo bearer token using constant-time comparison."""
     settings = get_settings()
