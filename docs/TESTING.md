@@ -38,7 +38,7 @@ The suite covers:
 
 ## Latest measured CI results
 
-Verified run: [GitHub Actions run #52248088385](https://github.com/Shital24650/enterprise-agentic-workflow-platform/actions/runs/52248088385), tested commit `6eb17726e290911faf0373935f3d58f7cd569c3e`.
+Verified run: [GitHub Actions run #52248777031](https://github.com/Shital24650/enterprise-agentic-workflow-platform/actions/runs/52248777031), tested commit `d86b8dc106f16bf243d3011a172a6ba18750cfc2`.
 
 | Python | Ruff | Tests | Skipped | Line coverage |
 |---|---|---:|---:|---:|
@@ -47,7 +47,7 @@ Verified run: [GitHub Actions run #52248088385](https://github.com/Shital24650/e
 
 Both matrix jobs completed successfully and uploaded JUnit and coverage artifacts. Python 3.14 reported one third-party ChromaDB deprecation warning. The load-test job passed both a 100-request smoke profile and a 10-second duration profile with zero HTTP failures and zero timeouts. The container job validated Compose configuration, built the Docker image, started an ephemeral Compose service, passed health/readiness checks, and completed an authenticated synthetic workflow request through MCP. The rollback control-flow script passed using mocked Docker/curl commands.
 
-Artifacts: [Python 3.11 test report](https://github.com/Shital24650/enterprise-agentic-workflow-platform/actions/runs/52248088385/artifacts/18031501039), [Python 3.14 test report](https://github.com/Shital24650/enterprise-agentic-workflow-platform/actions/runs/52248088385/artifacts/18030353685), [load-test reports](https://github.com/Shital24650/enterprise-agentic-workflow-platform/actions/runs/52248088385/artifacts/18030767620).
+Artifacts: [Python 3.11 test report](https://github.com/Shital24650/enterprise-agentic-workflow-platform/actions/runs/52248777031/artifacts/18030933058), [Python 3.14 test report](https://github.com/Shital24650/enterprise-agentic-workflow-platform/actions/runs/52248777031/artifacts/18030632620), [load-test reports](https://github.com/Shital24650/enterprise-agentic-workflow-platform/actions/runs/52248777031/artifacts/18030787188).
 
 ## Evaluation outputs
 
