@@ -195,3 +195,31 @@ def test_oauth_authorize_fails_closed_when_provider_is_not_configured(monkeypatc
     monkeypatch.setattr(oauth, "get_settings", get_settings)
     response = client.get("/oauth/authorize")
     assert response.status_code == 503
+
+
+def test_oauth_authorization_cookie_is_secure_when_configured(monkeypatch) -> None:
+    monkeypatch.setattr(
+        oauth,
+        "get_settings",
+        lambda: configured_settings().model_copy(update={"oauth_cookie_secure": True}),
+    )
+    response = client.get("/oauth/authorize", follow_redirects=False)
+    assert response.status_code == 302
+    assert "secure" in response.headers["set-cookie"].lower()
+
+
+def test_oauth_protected_workflow_rejects_expired_token(monkeypatch) -> None:
+    from app.api import auth
+
+    monkeypatch.setattr(auth, "get_settings", configured_settings)
+
+    async def reject_expired_token(token, settings):
+        raise HTTPException(status_code=401, detail="OAuth access token is invalid or expired")
+
+    monkeypatch.setattr(auth, "fetch_oauth_principal", reject_expired_token)
+    response = client.post(
+        "/api/v1/workflow",
+        cookies={ACCESS_COOKIE: "expired-token"},
+        json={"query": "remote work policy"},
+    )
+    assert response.status_code == 401
