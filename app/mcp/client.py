@@ -48,7 +48,8 @@ async def discover_tools_and_call(
                         )
                     properties = schema.get("properties", {})
                     required = schema.get("required", [])
-                    if properties.get("query", {}).get("type") != "string" or "query" not in required:
+                    query_is_string = properties.get("query", {}).get("type") == "string"
+                    if not query_is_string or "query" not in required:
                         raise RuntimeError("MCP tool query argument schema is not supported")
                     result = await session.call_tool(
                         tool_name,
