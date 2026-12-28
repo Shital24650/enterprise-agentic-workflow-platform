@@ -94,3 +94,82 @@ def test_oauth_session_rejects_missing_cookie(monkeypatch) -> None:
 def test_state_cookie_rejects_tampering() -> None:
     with pytest.raises(Exception):
         _read_state_cookie(configured_settings(), "tampered-cookie")
+
+
+def test_oauth_protected_workflow_requires_verified_session(monkeypatch) -> None:
+    from app.api import auth
+
+    monkeypatch.setattr(auth, "get_settings", configured_settings)
+
+    async def fake_principal(token, settings):
+        assert token == "valid-token"
+        return {"subject": "user-42", "auth_mode": "oauth"}
+
+    monkeypatch.setattr(auth, "fetch_oauth_principal", fake_principal)
+    unauthorized = client.post("/api/v1/workflow", json={"query": "remote work policy"})
+    assert unauthorized.status_code == 401
+
+    authorized = client.post(
+        "/api/v1/workflow",
+        cookies={ACCESS_COOKIE: "valid-token"},
+        json={"query": "remote work policy"},
+    )
+    assert authorized.status_code == 200
+    assert authorized.json()["status"] == "completed"
+
+
+def test_oauth_token_exchange_uses_pkce_verifier_and_userinfo(monkeypatch) -> None:
+    import asyncio
+    import httpx
+
+    from app.api.oauth import _exchange_code
+
+    settings = configured_settings()
+    requests = []
+
+    def handler(request):
+        requests.append(request)
+        if request.url.path == "/token":
+            assert request.content
+            return httpx.Response(
+                200,
+                json={"access_token": "opaque-token", "token_type": "Bearer", "expires_in": 1200},
+            )
+        assert request.headers["Authorization"] == "Bearer opaque-token"
+        return httpx.Response(200, json={"sub": "user-42"})
+
+    transport = httpx.MockTransport(handler)
+    real_client = httpx.AsyncClient
+    monkeypatch.setattr(
+        oauth.httpx,
+        "AsyncClient",
+        lambda timeout: real_client(transport=transport, timeout=timeout),
+    )
+    result = asyncio.run(_exchange_code("one-time-code", "pkce-verifier", settings))
+    assert result["subject"] == "user-42"
+    assert result["access_token"] == "opaque-token"
+    assert len(requests) == 2
+    assert b"code_verifier=pkce-verifier" in requests[0].content
+
+
+def test_oauth_token_exchange_rejects_invalid_access_token(monkeypatch) -> None:
+    import asyncio
+    import httpx
+
+    from app.api.oauth import fetch_oauth_principal
+
+    settings = configured_settings()
+
+    def handler(request):
+        return httpx.Response(401, json={"error": "invalid_token"})
+
+    transport = httpx.MockTransport(handler)
+    real_client = httpx.AsyncClient
+    monkeypatch.setattr(
+        oauth.httpx,
+        "AsyncClient",
+        lambda timeout: real_client(transport=transport, timeout=timeout),
+    )
+    with pytest.raises(Exception) as exc:
+        asyncio.run(fetch_oauth_principal("expired-token", settings))
+    assert getattr(exc.value, "status_code", None) == 401
