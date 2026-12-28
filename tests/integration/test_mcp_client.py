@@ -1,6 +1,5 @@
 """End-to-end MCP stdio client/server discovery and failure tests."""
 import asyncio
-from contextlib import asynccontextmanager
 
 import pytest
 
