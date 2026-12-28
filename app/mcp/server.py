@@ -9,11 +9,11 @@ from app.mcp.tools import (
     search_support_tickets,
 )
 from app.observability import (
+    configure_logging,
     parent_span_id_var,
     request_id_var,
     span_id_var,
     trace_id_var,
-    configure_logging,
     trace_span,
 )
 
