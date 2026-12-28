@@ -34,7 +34,12 @@ async def operational_middleware(request: Request, call_next):
     """Attach correlation IDs and record request latency/status."""
     supplied = request.headers.get("X-Request-ID", "")
     request_id = supplied if re.fullmatch(r"[A-Za-z0-9_.-]{1,128}", supplied) else str(uuid4())
-    trace_id = str(uuid4())
+    supplied_trace = request.headers.get("X-Trace-ID", "")
+    trace_id = (
+        supplied_trace
+        if re.fullmatch(r"[A-Za-z0-9_.-]{1,128}", supplied_trace)
+        else str(uuid4())
+    )
     request.state.request_id = request_id
     request_token = request_id_var.set(request_id)
     trace_token = trace_id_var.set(trace_id)
