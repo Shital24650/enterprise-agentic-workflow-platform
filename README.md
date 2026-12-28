@@ -112,6 +112,23 @@ graph = build_enterprise_graph()
 print(employees_by_department(graph, "Engineering"))
 ```
 
+## Verified CI results
+
+**Verified GitHub Actions run:** [Run #159 — CI](https://github.com/Shital24650/enterprise-agentic-workflow-platform/actions/runs/52237024000)  
+**Tested commit:** `6b00515784d33bf120a1dc2274447e9983fe920e`  
+**Workflow conclusion:** success (both matrix jobs completed successfully).
+
+| Python | Ruff | Pytest | Skipped | Coverage |
+|---|---:|---:|---:|---:|
+| 3.11.18 | Passed | 59 passed | 0 | 87% |
+| 3.14.11 | Passed | 59 passed | 0 | 86% |
+
+The run printed `AGENT_GOLDEN_METRICS` for 20 synthetic routing cases: tool selection accuracy 1.00, task completion rate 1.00 and agent failure rate 0.00. It printed `RAG_RETRIEVAL_METRICS` for three deterministic Chroma fixtures: precision 1.00 and recall 1.00. These scores describe only the small synthetic test fixtures; they are not a production-quality or Sentence Transformer benchmark.
+
+JUnit and coverage reports were uploaded as workflow artifacts for both Python versions. The run emitted third-party deprecation warnings (including ChromaDB/Starlette and Node runtime warnings); no test was skipped. The workflow now also watches `README.md` and `docs/**`, so documentation-only changes trigger the checks.
+
+These results apply to the commit linked above. Check the current Actions page for verification of any later commit. CI does not contact a real OAuth provider or enterprise service.
+
 ## Tests and evaluation
 
 ```bash
